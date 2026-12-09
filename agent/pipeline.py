@@ -308,6 +308,7 @@ async def process_thread(thread: Dict[str, Any], tools: MockToolsClient) -> Dict
         "summary": ext.get("summary", ""),
         "key_phrases": ext.get("key_phrases", []),
         "customer_name": customer.get("name") if customer else None,
+        "customer_phone": (customer.get("phones") or [None])[0] if customer else (phones[0] if phones else None),
         "confidence": confidence,
     }
     return {"ticket": ticket, "meta": meta}
