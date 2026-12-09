@@ -104,6 +104,13 @@ def extract_phones_and_regs(messages: List[Dict[str, Any]]) -> tuple[list[str], 
 
 
 async def process_thread(thread: Dict[str, Any], tools: MockToolsClient) -> Dict[str, Any]:
+    try:
+        return await _process_thread_inner(thread, tools)
+    finally:
+        await tools.aclose()
+
+
+async def _process_thread_inner(thread: Dict[str, Any], tools: MockToolsClient) -> Dict[str, Any]:
     tid = thread["thread_id"]
     now_str = thread["now"]
     now_dt_parsed = None

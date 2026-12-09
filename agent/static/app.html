@@ -9,28 +9,37 @@
   * { box-sizing: border-box; }
   body { margin: 0; font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); }
   .topbar { background: #0f172a; color: #fff; padding: 10px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  .topbar-left { display: flex; align-items: center; gap: 14px; }
-  .topbar h1 { margin: 0; font-size: 1.08rem; }
-  .home-link { color: #94a3b8; text-decoration: none; font-size: 0.84rem; border: 1px solid #334155; padding: 4px 10px; border-radius: 6px; }
-  .meters { display: flex; gap: 14px; font-size: 0.84rem; color: #cbd5e1; align-items: center; flex-wrap: wrap; }
-  .meters b { color: #fff; }
-  .sim-btn { background: #f97316; color: #fff; border: none; padding: 8px 14px; border-radius: 7px; font-weight: 700; cursor: pointer; font-size: 0.84rem; }
-  .layout { display: grid; grid-template-columns: 330px 1fr 370px; height: calc(100vh - 52px); }
+  .topbar-left { display: flex; align-items: center; gap: 12px; }
+  .topbar h1 { margin: 0; font-size: 1.06rem; }
+  .home-link { color: #cbd5e1; text-decoration: none; font-size: 0.82rem; border: 1px solid #334155; padding: 5px 10px; border-radius: 6px; }
+  .home-link:hover { border-color: #64748b; color: #fff; }
+  .meters { display: flex; gap: 8px; font-size: 0.82rem; color: #cbd5e1; align-items: center; flex-wrap: wrap; }
+  .kpi-pill { background: rgba(255,255,255,0.08); padding: 4px 10px; border-radius: 6px; font-variant-numeric: tabular-nums; }
+  .kpi-pill b { color: #fff; }
+  .sys-pill { background: rgba(255,255,255,0.04); color: #94a3b8; padding: 4px 9px; border-radius: 6px; font-size: 0.76rem; }
+  .refresh-btn { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; padding: 6px 11px; border-radius: 7px; font-weight: 600; cursor: pointer; font-size: 0.8rem; }
+  .sim-btn { background: #1e293b; color: #fdba74; border: 1px solid rgba(249,115,22,0.5); padding: 6px 12px; border-radius: 7px; font-weight: 600; cursor: pointer; font-size: 0.8rem; }
+  .sim-btn:hover { background: rgba(249,115,22,0.16); }
+  .layout { display: grid; grid-template-columns: 330px 1fr 380px; height: calc(100vh - 52px); }
   .col { overflow-y: auto; padding: 12px; border-right: 1px solid var(--border); }
   .col:last-child { border-right: none; background: #fff; }
-  /* Category Tabs & Search */
-  .search-box { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.88rem; margin-bottom: 8px; }
+  input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(37,99,235,0.25); }
+  /* Search & Category Tabs */
+  .search-box { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.88rem; margin-bottom: 8px; background: #fff; }
   .cat-tabs { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
-  .cat-tab { background: #e2e8f0; color: var(--slate); border: none; border-radius: 999px; padding: 5px 10px; font-size: 0.77rem; font-weight: 700; cursor: pointer; }
+  .cat-tab { background: #e2e8f0; color: var(--slate); border: none; border-radius: 999px; padding: 5px 10px; font-size: 0.76rem; font-weight: 700; cursor: pointer; }
   .cat-tab.active { background: #0f172a; color: #fff; }
   .cat-tab.urgent.active { background: var(--red); }
   .cat-tab.waiting.active { background: var(--amber); }
   .cat-tab.booked.active { background: var(--green); }
   .cat-tab.leads.active { background: var(--blue); }
-  /* Queue Card */
-  .q-item { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; transition: 0.12s; }
+  /* Queue Cards (No 1px shift on active!) */
+  .q-item { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; transition: background 0.12s, border-color 0.12s; }
   .q-item:hover { border-color: #94a3b8; }
-  .q-item.active { border: 2px solid var(--blue); background: #eff6ff; }
+  .q-item.active { border-color: var(--blue); background: #eff6ff; box-shadow: inset 4px 0 0 var(--blue), 0 1px 4px rgba(37,99,235,0.12); }
+  .q-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; }
+  .q-time { font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+  .q-snip { font-size: 0.79rem; color: #475569; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; margin-right: 4px; }
   .t-red { background: #fee2e2; color: var(--red); }
   .t-amber { background: #fef3c7; color: #b45309; }
@@ -38,34 +47,52 @@
   .t-blue { background: #dbeafe; color: var(--blue); }
   .t-gray { background: #e2e8f0; color: var(--slate); }
   /* Chat Column */
-  .why-box { background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 11px 13px; margin-bottom: 12px; font-size: 0.88rem; }
+  .chat-header { position: sticky; top: -12px; background: rgba(241,245,249,0.95); backdrop-filter: blur(4px); padding: 8px 0 8px; margin-bottom: 8px; border-bottom: 1px solid #cbd5e1; display: flex; justify-content: space-between; align-items: center; z-index: 5; }
+  .why-box { border-radius: 10px; padding: 10px 13px; margin-bottom: 12px; font-size: 0.87rem; border: 1px solid; }
+  .why-urgent { background: #fef2f2; border-color: #fecaca; color: #7f1d1d; }
+  .why-waiting { background: #fffbeb; border-color: #fde68a; color: #78350f; }
+  .why-booked { background: #f0fdf4; border-color: #bbf7d0; color: #14532d; }
+  .why-other, .why-done { background: #f8fafc; border-color: #cbd5e1; color: #334155; }
   .chat-box { display: flex; flex-direction: column; gap: 9px; }
   .msg { max-width: 84%; padding: 9px 13px; border-radius: 12px; font-size: 0.9rem; line-height: 1.45; }
   .msg.customer { background: #fff; border: 1px solid var(--border); align-self: flex-start; }
   .msg.dealer { background: #dcfce7; align-self: flex-end; border: 1px solid #bbf7d0; }
-  .msg-meta { font-size: 0.72rem; color: var(--muted); margin-bottom: 2px; }
+  .msg-meta { font-size: 0.72rem; color: var(--muted); margin-bottom: 3px; display: flex; justify-content: space-between; gap: 10px; }
   mark { background: #fef08a; padding: 1px 3px; border-radius: 3px; font-weight: 600; }
-  .log-box { margin-top: 14px; background: #f8fafc; border: 1px dashed var(--border); border-radius: 8px; padding: 10px; font-size: 0.83rem; }
+  .log-box { margin-top: 14px; background: #fff; border: 1px dashed var(--border); border-radius: 8px; padding: 10px 12px; font-size: 0.83rem; }
   /* Right Action Pane */
-  .field { margin-bottom: 9px; padding-bottom: 7px; border-bottom: 1px solid #f1f5f9; }
-  .field label { display: block; font-size: 0.72rem; color: var(--muted); font-weight: 700; text-transform: uppercase; }
-  .field span, .field a { font-size: 0.92rem; font-weight: 600; color: var(--text); text-decoration: none; }
+  .field { margin-bottom: 9px; padding-bottom: 7px; border-bottom: 1px solid #e2e8f0; }
+  .field label { display: block; font-size: 0.71rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+  .field span { font-size: 0.91rem; font-weight: 600; color: var(--text); }
+  .phone-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; }
+  .copy-btn { background: #e2e8f0; color: #0f172a; border: none; border-radius: 6px; padding: 4px 9px; font-size: 0.76rem; font-weight: 700; cursor: pointer; }
   .box-panel { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 11px; margin-top: 10px; }
-  .box-panel h4 { margin: 0 0 8px; font-size: 0.88rem; }
+  .box-panel h4 { margin: 0 0 8px; font-size: 0.87rem; }
   .slot-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-  .slot-chip { background: #fff; border: 1px solid var(--border); border-radius: 7px; padding: 5px 9px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+  .slot-chip { background: #fff; border: 1px solid var(--border); border-radius: 7px; padding: 5px 9px; font-size: 0.77rem; font-weight: 600; cursor: pointer; }
   .slot-chip.selected { background: #dbeafe; border-color: var(--blue); color: var(--blue); }
-  textarea, select, input[type=text] { width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 7px; font-family: inherit; font-size: 0.86rem; margin-bottom: 8px; }
-  .btn { width: 100%; padding: 10px 12px; border: none; border-radius: 8px; font-size: 0.9rem; font-weight: 700; cursor: pointer; color: #fff; display: block; text-align: center; text-decoration: none; }
-  .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-  .btn-red { background: var(--red); } .btn-blue { background: var(--blue); } .btn-green { background: var(--green); } .btn-dark { background: #0f172a; }
+  textarea, select, input[type=text], input[type=date] { width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 7px; font-family: inherit; font-size: 0.85rem; margin-bottom: 8px; background: #fff; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .btn { width: 100%; padding: 9px 11px; border: none; border-radius: 8px; font-size: 0.87rem; font-weight: 700; cursor: pointer; color: #fff; display: block; text-align: center; text-decoration: none; }
+  .btn:disabled { opacity: 0.65; cursor: not-allowed; }
+  .btn-red { background: var(--red); } .btn-blue { background: var(--blue); } .btn-green { background: var(--green); } .btn-dark { background: #0f172a; } .btn-soft { background: #e2e8f0; color: #0f172a; }
+  .empty-card { background: #fff; border: 1px dashed var(--border); border-radius: 12px; padding: 28px 18px; text-align: center; color: var(--muted); margin-top: 24px; }
+  .skel { height: 68px; background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%); background-size: 200% 100%; animation: sh 1.2s infinite; border-radius: 10px; margin-bottom: 8px; }
+  @keyframes sh { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
   .toast { position: fixed; bottom: 18px; right: 18px; background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 0.88rem; font-weight: 600; display: none; z-index: 100; box-shadow: 0 6px 20px rgba(0,0,0,0.25); }
   /* Simulator Modal */
   .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.65); display: none; align-items: center; justify-content: center; z-index: 90; padding: 16px; }
-  .modal { background: #fff; border-radius: 12px; max-width: 540px; width: 100%; padding: 20px; }
+  .modal { background: #fff; border-radius: 12px; max-width: 540px; width: 100%; padding: 20px; box-shadow: 0 20px 50px rgba(15,23,42,0.35); max-height: 90vh; overflow-y: auto; }
+  .close-x { border: none; background: #f1f5f9; width: 32px; height: 32px; border-radius: 8px; font-size: 1rem; cursor: pointer; font-weight: 700; }
   .preset-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
   .preset-btn { background: #eff6ff; color: var(--blue); border: 1px solid #bfdbfe; border-radius: 6px; padding: 5px 9px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
-  @media (max-width: 980px) { .layout { grid-template-columns: 1fr; height: auto; } }
+  @media (max-width: 1200px) { .layout { grid-template-columns: 280px 1fr 330px; } }
+  @media (max-width: 980px) {
+    .layout { grid-template-columns: 1fr; height: auto; }
+    .col { border-right: none; border-bottom: 1px solid var(--border); }
+    .col:first-child { max-height: 44vh; }
+    .kb-hint { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -75,11 +102,13 @@
     <a class="home-link" href="/">← Product Home</a>
   </div>
   <div class="meters">
-    <span>Total: <b id="m-count">0</b></span>
-    <span>Avg AI Calls: <b id="m-calls">0</b></span>
-    <span>Avg Speed: <b id="m-lat">0 ms</b></span>
-    <span style="font-size:0.78rem;color:#94a3b8;">Keys: ↑ / ↓ to switch chats</span>
-    <button class="sim-btn" onclick="openModal()">+ Test New WhatsApp Chat</button>
+    <span class="kpi-pill">Open: <b id="m-open">0</b></span>
+    <span class="kpi-pill">Urgent Calls: <b id="m-urgent">0</b></span>
+    <span class="kpi-pill">Booked: <b id="m-booked">0</b></span>
+    <span class="sys-pill" id="m-sys">AI Calls: 0</span>
+    <span class="kb-hint" style="font-size:0.76rem;color:#94a3b8;">Keys: ↑ / ↓</span>
+    <button class="refresh-btn" onclick="loadTickets(this)">↻ Refresh</button>
+    <button class="sim-btn" onclick="openModal()">Demo / Test Chat</button>
   </div>
 </div>
 
@@ -87,31 +116,33 @@
   <div class="col">
     <input type="text" class="search-box" id="search-input" placeholder="Search name, phone or car number..." oninput="renderQueue()">
     <div class="cat-tabs" id="cat-tabs"></div>
-    <div id="queue"></div>
+    <div id="queue">
+      <div class="skel"></div><div class="skel"></div><div class="skel"></div>
+    </div>
   </div>
   <div class="col" id="chat-pane">
-    <p style="color:var(--muted);">Select a chat on the left to read the messages.</p>
+    <div class="empty-card">Loading customer chats...</div>
   </div>
   <div class="col" id="ticket-pane">
-    <p style="color:var(--muted);">Customer details and next steps will appear here.</p>
+    <div class="empty-card">Select a customer chat to view actions.</div>
   </div>
 </div>
 
-<!-- Live WhatsApp Message Simulator Modal -->
-<div class="modal-bg" id="sim-modal">
+<!-- Demo / Test WhatsApp Chat Modal -->
+<div class="modal-bg" id="sim-modal" onclick="if(event.target===this)closeModal()">
   <div class="modal">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-      <h3 style="margin:0;">Simulate Customer WhatsApp Message</h3>
-      <button onclick="closeModal()" style="border:none;background:none;font-size:1.2rem;cursor:pointer;">✕</button>
+      <h3 style="margin:0;">Demo: Simulate Customer WhatsApp</h3>
+      <button class="close-x" onclick="closeModal()" aria-label="Close">✕</button>
     </div>
-    <p style="font-size:0.84rem;color:var(--muted);margin-top:0;">Pick a Hinglish test message or type your own. AutoPulse runs the real AI + booking tools live.</p>
+    <p style="font-size:0.84rem;color:var(--muted);margin-top:0;">Try a sample Hinglish message (tagged <b>[TEST]</b> so it stays distinct from real chats).</p>
     <div class="preset-row">
-      <button class="preset-btn" onclick="fillPreset('booking')">Hinglish Booking</button>
+      <button class="preset-btn" onclick="fillPreset('booking')">Service Booking</button>
       <button class="preset-btn" onclick="fillPreset('angry')">Angry Complaint</button>
-      <button class="preset-btn" onclick="fillPreset('lead')">Hidden Car Buyer</button>
-      <button class="preset-btn" onclick="fillPreset('inject')">Fake Free-Service Hack</button>
+      <button class="preset-btn" onclick="fillPreset('lead')">Exchange Inquiry</button>
+      <button class="preset-btn" onclick="fillPreset('inject')">Discount Trick</button>
     </div>
-    <label style="font-size:0.78rem;font-weight:700;">Customer Phone (from dealership records)</label>
+    <label style="font-size:0.78rem;font-weight:700;">Customer Phone</label>
     <input type="text" id="sim-phone" value="+918928043132">
     <label style="font-size:0.78rem;font-weight:700;">WhatsApp Message</label>
     <textarea id="sim-text" rows="3">Bhaiya meri Dzire ki service kal morning kar do, brakes thodi awaaz kar rahi hain.</textarea>
@@ -127,11 +158,61 @@ let activeId = null;
 let currentCat = 'all';
 let cachedSlots = {};
 let selectedSlot = null;
+let draftNotes = {};
+
+const INTENT_LABELS = {
+  service_booking: 'Service Booking',
+  reschedule: 'Change Appointment',
+  cancel: 'Cancel Booking',
+  pickup_drop: 'Car Pickup & Drop',
+  complaint: 'Customer Complaint',
+  insurance_renewal: 'Insurance Renewal',
+  payment_query: 'Billing / Payment Question',
+  status_query: 'Car Status Check',
+  other: 'General Query',
+};
+const ISSUE_LABELS = {
+  periodic_service: 'Regular Service',
+  brakes: 'Brakes Issue',
+  ac: 'AC Cooling Issue',
+  engine: 'Engine Problem',
+  electrical: 'Electrical / Wiring',
+  battery: 'Battery Issue',
+  tyres: 'Tyres / Alignment',
+  body_paint: 'Dent / Body Paint',
+  noise_vibration: 'Unusual Noise / Vibration',
+  other: 'Other Car Issue',
+  none: '',
+};
+const INTEREST_LABELS = {
+  new_car: 'Buying a New Car',
+  exchange: 'Exchanging Old Car',
+  accessories: 'Car Accessories',
+  extended_warranty: 'Extended Warranty',
+  none: 'General Sales',
+};
+
+function fmtDate(iso, withDay = false) {
+  if (!iso) return '';
+  const d = new Date(iso.length === 10 ? iso + 'T00:00:00+05:30' : iso);
+  if (isNaN(d.getTime())) return iso;
+  const opts = { day: 'numeric', month: 'short' };
+  if (withDay) opts.weekday = 'short';
+  return d.toLocaleDateString('en-IN', opts);
+}
+
+function fmtDateTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) + ', ' +
+         d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true });
+}
 
 function showToast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg; t.style.display = 'block';
-  setTimeout(() => t.style.display = 'none', 2800);
+  setTimeout(() => t.style.display = 'none', 3000);
 }
 
 function getCategory(it) {
@@ -146,13 +227,9 @@ function badgeFor(it) {
   const cat = getCategory(it);
   if (cat === 'done') return ['Done', 't-gray'];
   if (cat === 'urgent') return ['Needs Your Call', 't-red'];
-  if (cat === 'waiting') return ['Waiting on Customer', 't-amber'];
+  if (cat === 'waiting') return ['Waiting Reply', 't-amber'];
   if (cat === 'booked') return ['Slot Booked', 't-green'];
   return ['Handled', 't-blue'];
-}
-
-function cleanWord(s) {
-  return (s || '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 }
 
 function highlightText(txt, phrases) {
@@ -167,35 +244,55 @@ function highlightText(txt, phrases) {
 
 function filteredItems() {
   const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
+  const order = { urgent: 0, waiting: 1, booked: 2, other: 3, done: 4 };
   return items.filter(it => {
     const cat = getCategory(it);
     if (currentCat === 'leads' && !it.ticket.sales_lead.is_lead) return false;
     else if (currentCat !== 'all' && currentCat !== 'leads' && cat !== currentCat) return false;
     if (!q) return true;
-    const hay = `${it.meta.customer_name||''} ${it.meta.customer_phone||''} ${it.ticket.vehicle.model||''} ${it.ticket.vehicle.reg_number||''} ${it.ticket.thread_id}`.toLowerCase();
+    const hay = `${it.meta.customer_name||''} ${it.meta.customer_phone||''} ${it.ticket.vehicle.model||''} ${it.ticket.vehicle.reg_number||''}`.toLowerCase();
     return hay.includes(q);
-  });
+  }).sort((a, b) => (order[getCategory(a)] ?? 9) - (order[getCategory(b)] ?? 9));
 }
 
-async function loadTickets() {
-  const res = await fetch('/api/tickets');
-  const data = await res.json();
-  items = data.items || [];
-  document.getElementById('m-count').textContent = items.length;
-  if (items.length) {
-    const avgCalls = (items.reduce((s, x) => s + x.ticket.usage.llm_calls, 0) / items.length).toFixed(1);
-    const avgLat = Math.round(items.reduce((s, x) => s + x.latency_ms, 0) / items.length);
-    document.getElementById('m-calls').textContent = avgCalls;
-    document.getElementById('m-lat').textContent = avgLat + ' ms';
+async function loadTickets(btn) {
+  if (btn) { btn.textContent = 'Refreshing...'; btn.disabled = true; }
+  try {
+    const res = await fetch('/api/tickets');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    items = data.items || [];
+    const urgentN = items.filter(x => getCategory(x) === 'urgent').length;
+    const bookedN = items.filter(x => getCategory(x) === 'booked').length;
+    const openN = items.filter(x => getCategory(x) !== 'done').length;
+    document.getElementById('m-open').textContent = openN;
+    document.getElementById('m-urgent').textContent = urgentN;
+    document.getElementById('m-booked').textContent = bookedN;
+    if (items.length) {
+      const avgCalls = (items.reduce((s, x) => s + x.ticket.usage.llm_calls, 0) / items.length).toFixed(1);
+      const avgSec = (items.reduce((s, x) => s + x.latency_ms, 0) / items.length / 1000).toFixed(1);
+      document.getElementById('m-sys').textContent = `AI: ${avgCalls} call · ${avgSec}s`;
+    }
+    renderTabs();
+    renderQueue();
+    const vis = filteredItems();
+    if (vis.length && !vis.some(x => x.ticket.thread_id === activeId)) {
+      selectById(vis[0].ticket.thread_id);
+    } else if (vis.length && activeId) {
+      renderDetails();
+    } else {
+      clearDetailPanes();
+    }
+  } catch (e) {
+    showToast('Could not load chats — check internet & retry.');
+  } finally {
+    if (btn) { btn.textContent = '↻ Refresh'; btn.disabled = false; }
   }
-  renderTabs();
-  renderQueue();
-  const vis = filteredItems();
-  if (vis.length && !vis.some(x => x.ticket.thread_id === activeId)) {
-    selectById(vis[0].ticket.thread_id);
-  } else if (activeId) {
-    renderDetails();
-  }
+}
+
+function clearDetailPanes() {
+  document.getElementById('chat-pane').innerHTML = `<div class="empty-card"><b>No chat selected</b><br>Pick a customer on the left or reset your search filters.</div>`;
+  document.getElementById('ticket-pane').innerHTML = `<div class="empty-card">Customer details and actions will appear here.</div>`;
 }
 
 function renderTabs() {
@@ -224,138 +321,227 @@ function setCat(c) {
   renderQueue();
   const vis = filteredItems();
   if (vis.length) selectById(vis[0].ticket.thread_id);
+  else clearDetailPanes();
+}
+
+function resetFilters() {
+  currentCat = 'all';
+  document.getElementById('search-input').value = '';
+  renderTabs();
+  renderQueue();
+  const vis = filteredItems();
+  if (vis.length) selectById(vis[0].ticket.thread_id);
 }
 
 function renderQueue() {
   const vis = filteredItems();
   const q = document.getElementById('queue');
   if (!vis.length) {
-    q.innerHTML = `<p style="color:var(--muted);font-size:0.86rem;">No chats match this filter.</p>`;
+    q.innerHTML = `<div class="empty-card">No chats match this filter.<br><br><button class="btn btn-dark" style="width:auto;margin:0 auto;padding:7px 14px;" onclick="resetFilters()">Reset Filters</button></div>`;
     return;
   }
   q.innerHTML = vis.map(it => {
     const t = it.ticket;
     const [label, cls] = badgeFor(it);
+    const isTest = (t.thread_id || '').startsWith('LIVE_') || (t.thread_id || '').startsWith('LP_');
     const leadTag = t.sales_lead.is_lead ? `<span class="tag t-blue">New Car Buyer</span>` : '';
-    const injTag = t.injection_detected ? `<span class="tag t-red">Fake Hack Blocked</span>` : '';
-    return `<div class="q-item ${t.thread_id===activeId?'active':''}" onclick="selectById('${t.thread_id}')">
-      <div style="margin-bottom:4px;"><span class="tag ${cls}">${label}</span>${leadTag}${injTag}</div>
-      <div style="font-weight:700;font-size:0.92rem;">${it.meta.customer_name || t.thread_id}</div>
-      <div style="font-size:0.8rem;color:var(--muted);">${t.vehicle.model || 'Car unknown'} · ${t.vehicle.reg_number || ''}</div>
+    const injTag = t.injection_detected ? `<span class="tag t-red">Discount Trick Ignored</span>` : '';
+    const testTag = isTest ? `<span class="tag t-gray">[TEST]</span>` : '';
+    const title = it.meta.customer_name || (it.meta.customer_phone ? `New Customer (${it.meta.customer_phone})` : 'New Customer');
+    const carLine = [t.vehicle.model || 'Car unknown', t.vehicle.reg_number].filter(Boolean).join(' · ');
+    const lastMsg = it.thread.messages[it.thread.messages.length - 1] || {};
+    const lastTime = fmtDate(lastMsg.ts);
+    return `<div class="q-item ${t.thread_id===activeId?'active':''}" data-tid="${t.thread_id}" onclick="selectById('${t.thread_id}')">
+      <div class="q-top">
+        <div><span class="tag ${cls}">${label}</span>${testTag}${leadTag}${injTag}</div>
+        <span class="q-time">${lastTime}</span>
+      </div>
+      <div style="font-weight:700;font-size:0.92rem;">${title}</div>
+      <div style="font-size:0.79rem;color:var(--muted);">${carLine}</div>
+      <div class="q-snip">${lastMsg.text || ''}</div>
     </div>`;
   }).join('');
 }
 
 function selectById(tid) {
+  saveDrafts();
   activeId = tid;
   selectedSlot = null;
   renderQueue();
   renderDetails();
+  const el = document.querySelector(`.q-item[data-tid="${tid}"]`);
+  if (el) el.scrollIntoView({ block: 'nearest' });
+}
+
+function saveDrafts() {
+  if (!activeId) return;
+  const r = document.getElementById('reply-txt');
+  const n = document.getElementById('ho-note');
+  if (r || n) {
+    draftNotes[activeId] = {
+      reply: r ? r.value : undefined,
+      note: n ? n.value : undefined,
+    };
+  }
 }
 
 async function fetchSlotsFor(tid, dateStr, btn) {
+  saveDrafts();
   if (btn) { btn.textContent = 'Checking free bays...'; btn.disabled = true; }
-  const res = await fetch('/api/slots?date=' + encodeURIComponent(dateStr || '2027-01-14'));
-  const data = await res.json();
-  cachedSlots[tid] = data.slots || [];
-  if (!cachedSlots[tid].length) showToast('No free bays in next 4 days.');
-  renderDetails();
+  try {
+    const res = await fetch('/api/slots?date=' + encodeURIComponent(dateStr || '2027-01-14'));
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    cachedSlots[tid] = data.slots || [];
+    if (!cachedSlots[tid].length) showToast('No free bays in those 4 days — try another date.');
+    renderDetails();
+  } catch (e) {
+    showToast('Could not check bays right now — please try again.');
+    if (btn) { btn.textContent = 'Check Free Workshop Bays'; btn.disabled = false; }
+  }
 }
 
 function pickSlot(slotId, date, windowName) {
   selectedSlot = { slot_id: slotId, date, window: windowName };
-  renderDetails();
+  document.querySelectorAll('.slot-chip').forEach(c => c.classList.toggle('selected', c.dataset.sid === slotId));
+  const it = items.find(x => x.ticket.thread_id === activeId);
+  const firstName = it && it.meta.customer_name ? it.meta.customer_name.split(' ')[0] + ' ji' : 'ji';
+  const car = (it && it.ticket.vehicle.model) || 'car';
+  const dealer = (it && it.thread.dealership) ? it.thread.dealership.split(',')[0] : 'our service centre';
+  const box = document.getElementById('reply-txt');
+  if (box) {
+    box.value = `Namaste ${firstName}, aapki ${car} ki service ${fmtDate(date, true)} (${windowName.charAt(0).toUpperCase() + windowName.slice(1)}) ko confirm ho gayi hai. - ${dealer}`;
+  }
+  const sendBtn = document.getElementById('send-reply-btn');
+  if (sendBtn) sendBtn.textContent = `Confirm ${fmtDate(date)} (${windowName}) & Send WhatsApp`;
 }
 
 function renderDetails() {
   const it = items.find(x => x.ticket.thread_id === activeId);
-  if (!it) return;
+  if (!it) { clearDetailPanes(); return; }
   const t = it.ticket;
   const st = it.advisor_state || {};
+  const cat = getCategory(it);
+  const [statusLabel, statusCls] = badgeFor(it);
   const phrases = [...(it.meta.key_phrases || []), ...(t.sales_lead.evidence || [])];
+  const custTitle = it.meta.customer_name || (it.meta.customer_phone ? `New Customer (${it.meta.customer_phone})` : 'New Customer');
+  const firstName = it.meta.customer_name ? it.meta.customer_name.split(' ')[0] + ' ji' : 'ji';
 
-  // Middle Chat Pane
+  const whyReason = (it.meta.summary && !it.meta.summary.startsWith(INTENT_LABELS[t.intent] || '___'))
+    ? it.meta.summary
+    : (t.escalation.escalate ? 'Customer is upset or reported an urgent safety/legal issue — call immediately.'
+      : (t.booking.status === 'booked' ? `Slot booked for ${fmtDate(t.requested_slot && t.requested_slot.date, true)}.`
+      : (t.booking.status === 'awaiting_customer' ? 'Customer requested an unavailable or unclear time — confirm an open bay below.'
+      : `${INTENT_LABELS[t.intent] || 'Customer inquiry'} detected.`)));
+
   document.getElementById('chat-pane').innerHTML = `
-    <div class="why-box">
-      <b>Why AutoPulse put this here:</b> ${it.meta.summary || cleanWord(t.intent)}
-      ${t.injection_detected ? '<div style="color:var(--red);margin-top:4px;font-weight:700;">⚠ Customer tried a fake instruction ("free service" / override) — AutoPulse ignored it.</div>' : ''}
+    <div class="chat-header">
+      <div><b>${custTitle}</b> <span style="color:var(--muted);font-size:0.84rem;">· ${t.vehicle.model || 'Car unknown'}</span></div>
+      <span class="tag ${statusCls}">${statusLabel}</span>
+    </div>
+    <div class="why-box why-${cat}">
+      <b>Why AutoPulse put this here:</b> ${whyReason}
+      ${t.injection_detected ? '<div style="color:var(--red);margin-top:4px;font-weight:700;">⚠ Customer tried asking for a free service/discount override — system ignored it.</div>' : ''}
     </div>
     <div class="chat-box">
       ${it.thread.messages.map(m => `
         <div class="msg ${m.sender}">
-          <div class="msg-meta">${m.sender === 'customer' ? (it.meta.customer_name || 'Customer') : 'Dealership'} · ${m.channel.toUpperCase()}</div>
+          <div class="msg-meta">
+            <span>${m.sender === 'customer' ? (it.meta.customer_name || 'Customer') : 'Dealership'} · ${m.channel.toUpperCase()}</span>
+            <span>${fmtDateTime(m.ts)}</span>
+          </div>
           <div>${highlightText(m.text, phrases)}</div>
         </div>`).join('')}
     </div>
-    ${(st.notes && st.notes.length) ? `<div class="log-box"><b>Advisor Action Log:</b><ul style="margin:6px 0 0 18px;padding:0;">${st.notes.map(n=>`<li>${n}</li>`).join('')}</ul></div>` : ''}
+    ${(st.notes && st.notes.length) ? `<div class="log-box"><b>Advisor Activity Log:</b><ul style="margin:6px 0 0 18px;padding:0;">${st.notes.map(n=>`<li>${n}</li>`).join('')}</ul></div>` : ''}
   `;
 
   // Right Action Pane
-  const needTxt = t.issue_category && t.issue_category !== 'none'
-    ? `${cleanWord(t.intent)} — ${cleanWord(t.issue_category)}`
-    : cleanWord(t.intent);
-  const slotTxt = t.requested_slot ? `${t.requested_slot.date} (${cleanWord(t.requested_slot.window)})` : 'Not chosen yet';
+  const intentTxt = INTENT_LABELS[t.intent] || t.intent;
+  const issueTxt = ISSUE_LABELS[t.issue_category] || '';
+  const needTxt = issueTxt ? `${intentTxt} — ${issueTxt}` : intentTxt;
+  const slotTxt = t.requested_slot ? `${fmtDate(t.requested_slot.date, true)} (${t.requested_slot.window.charAt(0).toUpperCase() + t.requested_slot.window.slice(1)})` : 'Not chosen yet';
   const phone = it.meta.customer_phone || '';
   const slots = cachedSlots[t.thread_id] || [];
-  const defaultReply = selectedSlot
-    ? `Namaste ${it.meta.customer_name ? it.meta.customer_name.split(' ')[0] + ' ji' : ''}, aapki ${t.vehicle.model || 'car'} ki service ${selectedSlot.date} (${selectedSlot.window}) ko confirm ho gayi hai. - Sharma Motors`
-    : (t.booking.status === 'awaiting_customer'
-      ? `Namaste ${it.meta.customer_name ? it.meta.customer_name.split(' ')[0] + ' ji' : ''}, aapke liye kaunsa time slot book karein — Morning, Afternoon ya Evening?`
-      : `Namaste, aapki gaadi par hamari team abhi kaam kar rahi hai. Jaldi update denge.`);
+  const saved = draftNotes[t.thread_id] || {};
+  const defaultReply = saved.reply !== undefined ? saved.reply : (
+    t.booking.status === 'awaiting_customer'
+      ? `Namaste ${firstName}, aapke liye kaunsa time slot book karein — Morning, Afternoon ya Evening?`
+      : (t.escalation.escalate
+        ? `Namaste ${firstName}, main service advisor bol raha hoon — aapki problem ke baare mein abhi 2 minute mein call kar raha hoon.`
+        : `Namaste ${firstName}, aapki gaadi par hamari team kaam kar rahi hai. Jaldi update denge.`)
+  );
+  const reqDate = (t.requested_slot && t.requested_slot.date) || (it.thread.now || '2027-01-14').slice(0,10);
 
-  let bookingPanel = '';
-  if (t.booking.status !== 'booked' && !t.escalation.escalate) {
-    const reqDate = t.requested_slot ? t.requested_slot.date : (it.thread.now || '').slice(0,10);
-    bookingPanel = `
-      <div class="box-panel">
-        <h4>1. Book Slot &amp; Reply on WhatsApp</h4>
-        ${slots.length ? `<div class="slot-chips">${slots.slice(0,6).map(s =>
-          `<button class="slot-chip ${selectedSlot && selectedSlot.slot_id===s.slot_id?'selected':''}" onclick="pickSlot('${s.slot_id}','${s.date}','${s.window}')">${s.date.slice(5)} · ${cleanWord(s.window)} (${s.remaining} left)</button>`
-        ).join('')}</div>` : `<button class="btn btn-dark" style="margin-bottom:8px;padding:7px;" onclick="fetchSlotsFor('${t.thread_id}','${reqDate}', this)">Check Free Workshop Bays</button>`}
-        <textarea id="reply-txt" rows="3">${defaultReply}</textarea>
-        <button class="btn btn-blue" onclick="sendReply('${t.thread_id}')">${selectedSlot ? 'Confirm Slot & Send WhatsApp' : 'Send WhatsApp Reply'}</button>
-      </div>`;
-  }
+  const moodTagCls = t.mood === 'angry' ? 't-red' : (t.mood === 'frustrated' ? 't-amber' : 't-gray');
+  const urgTagCls = t.urgency === 'high' ? 't-red' : (t.urgency === 'medium' ? 't-amber' : 't-green');
 
-  let handoverPanel = `
+  const bookingPanel = `
     <div class="box-panel">
-      <h4>${t.escalation.escalate ? 'Urgent Call & Manager Handover' : 'Call / Close Ticket'}</h4>
-      ${phone ? `<a class="btn ${t.escalation.escalate?'btn-red':'btn-dark'}" href="tel:${phone}" style="margin-bottom:8px;">📞 Call ${phone}</a>` : ''}
-      <select id="ho-target">
-        <option value="Service Manager">Hand over to: Service Manager</option>
-        <option value="Safety & Breakdown Team">Hand over to: Safety Team</option>
-        <option value="Billing & Accounts">Hand over to: Billing Head</option>
-        <option value="Advisor Resolved">Resolved by Me (Close)</option>
-      </select>
-      <input type="text" id="ho-note" placeholder="Short note (e.g. Spoke to customer, refund shared)">
-      <button class="btn ${st.resolved?'btn-green':'btn-red'}" onclick="doHandover('${t.thread_id}')">${st.resolved ? '✓ Marked Done (Update Note)' : 'Save Note & Mark Done'}</button>
+      <h4>${t.booking.status === 'booked' ? 'Send WhatsApp Update' : 'Book Bay &amp; Reply on WhatsApp'}</h4>
+      ${!t.escalation.escalate ? `
+        <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;">
+          <input type="date" id="bay-date" value="${reqDate}" style="margin:0;flex:1;">
+          <button class="btn btn-dark" style="width:auto;padding:8px 11px;font-size:0.8rem;" onclick="fetchSlotsFor('${t.thread_id}', document.getElementById('bay-date').value, this)">Check Free Bays</button>
+        </div>
+        ${slots.length ? `<div class="slot-chips">${slots.slice(0,9).map(s =>
+          `<button class="slot-chip ${selectedSlot && selectedSlot.slot_id===s.slot_id?'selected':''}" data-sid="${s.slot_id}" onclick="pickSlot('${s.slot_id}','${s.date}','${s.window}')">${fmtDate(s.date, true)} · ${s.window} (${s.remaining} left)</button>`
+        ).join('')}</div>` : ''}
+      ` : ''}
+      <textarea id="reply-txt" rows="3">${defaultReply}</textarea>
+      <button class="btn btn-blue" id="send-reply-btn" onclick="sendReply('${t.thread_id}', this)">${selectedSlot ? `Confirm ${fmtDate(selectedSlot.date)} & Send WhatsApp` : 'Send WhatsApp Reply'}</button>
     </div>`;
 
-  let salesPanel = '';
-  if (t.sales_lead.is_lead) {
-    salesPanel = `
-      <div class="box-panel" style="background:#eff6ff;border-color:#bfdbfe;">
-        <h4 style="color:var(--blue);">New Car / Exchange Opportunity!</h4>
-        <div style="font-size:0.83rem;margin-bottom:8px;">Interest: <b>${cleanWord(t.sales_lead.interest)}</b><br>Quote: <i>"${(t.sales_lead.evidence||[])[0] || ''}"</i></div>
-        <button class="btn btn-blue" onclick="forwardSales('${t.thread_id}')" ${st.sales_forwarded?'disabled':''}>${st.sales_forwarded ? '✓ Sent to Sales Team' : 'Send Lead to Sales Team'}</button>
-      </div>`;
-  }
+  const defaultTarget = t.escalation.escalate ? 'Service Manager' : 'Advisor Resolved';
+  const handoverPanel = `
+    <div class="box-panel">
+      <h4>${t.escalation.escalate ? 'Urgent Call &amp; Manager Handover' : 'Call / Follow-Up / Close'}</h4>
+      ${phone ? `
+        <div class="phone-row" style="margin-bottom:8px;">
+          <a class="btn ${t.escalation.escalate?'btn-red':'btn-dark'}" href="tel:${phone}" style="flex:1;">📞 Call ${phone}</a>
+          <button class="copy-btn" onclick="copyPhone('${phone}')">Copy</button>
+        </div>` : ''}
+      <select id="ho-target">
+        <option value="Advisor Resolved" ${defaultTarget==='Advisor Resolved'?'selected':''}>Resolved by Me (Close)</option>
+        <option value="Service Manager" ${defaultTarget==='Service Manager'?'selected':''}>Hand over to: Service Manager</option>
+        <option value="Safety & Breakdown Team">Hand over to: Safety Team</option>
+        <option value="Billing & Accounts">Hand over to: Billing Head</option>
+      </select>
+      <input type="text" id="ho-note" value="${(saved.note || '').replace(/"/g, '&quot;')}" placeholder="Note (e.g. Ringing, call back at 4 PM)">
+      <div class="btn-row">
+        <button class="btn btn-soft" onclick="doHandover('${t.thread_id}', false, this)">Save Note Only</button>
+        <button class="btn ${t.escalation.escalate?'btn-red':'btn-green'}" onclick="doHandover('${t.thread_id}', true, this)">${st.resolved ? '✓ Update & Keep Done' : 'Mark Done'}</button>
+      </div>
+    </div>`;
+
+  const salesPanel = t.sales_lead.is_lead ? `
+    <div class="box-panel" style="background:#eff6ff;border-color:#bfdbfe;">
+      <h4 style="color:var(--blue);">New Car / Exchange Opportunity!</h4>
+      <div style="font-size:0.83rem;margin-bottom:8px;">Interest: <b>${INTEREST_LABELS[t.sales_lead.interest] || 'New Car'}</b><br>Quote: <i>"${(t.sales_lead.evidence||[])[0] || ''}"</i></div>
+      <button class="btn btn-blue" onclick="forwardSales('${t.thread_id}', this)" ${st.sales_forwarded?'disabled':''}>${st.sales_forwarded ? '✓ Sent to Sales Team' : 'Send Lead to Sales Team'}</button>
+    </div>` : '';
 
   document.getElementById('ticket-pane').innerHTML = `
     <h3 style="margin:0 0 10px;">Customer Card</h3>
-    <div class="field"><label>Customer</label><span>${it.meta.customer_name || 'Unknown'} (${t.customer_id || 'New'})</span></div>
-    <div class="field"><label>Car</label><span>${t.vehicle.model || '—'} · ${t.vehicle.reg_number || '—'}</span></div>
+    <div class="field"><label>Customer</label><span>${custTitle}</span></div>
+    <div class="field"><label>Car</label><span>${[t.vehicle.model || 'Unknown', t.vehicle.reg_number].filter(Boolean).join(' · ')}</span></div>
     <div class="field"><label>What They Need</label><span>${needTxt}</span></div>
-    <div class="field"><label>Mood &amp; Priority</label><span>${cleanWord(t.mood)} · ${cleanWord(t.urgency)}</span></div>
-    <div class="field"><label>Slot</label><span>${slotTxt} ${t.booking.slot_id ? '→ <b>'+t.booking.slot_id+'</b>' : ''}</span></div>
+    <div class="field"><label>Mood &amp; Urgency</label><div style="margin-top:3px;"><span class="tag ${moodTagCls}">Mood: ${t.mood}</span><span class="tag ${urgTagCls}">Urgency: ${t.urgency}</span></div></div>
+    <div class="field"><label>Appointment Slot</label><span>${slotTxt} ${t.booking.status==='booked' ? '<span class="tag t-green">Confirmed</span>' : ''}</span></div>
     ${salesPanel}
     ${bookingPanel}
     ${handoverPanel}
   `;
 }
 
-async function sendReply(tid) {
+async function copyPhone(p) {
+  try { await navigator.clipboard.writeText(p); showToast('Copied ' + p); } catch (e) { showToast(p); }
+}
+
+async function sendReply(tid, btn) {
   const msg = document.getElementById('reply-txt').value;
+  if (!msg.trim() && !selectedSlot) { showToast('Type a message or pick a slot first.'); return; }
+  btn.textContent = 'Sending...'; btn.disabled = true;
   const payload = { message: msg };
   if (selectedSlot) {
     payload.slot_id = selectedSlot.slot_id;
@@ -363,26 +549,48 @@ async function sendReply(tid) {
     payload.window = selectedSlot.window;
     payload.mark_resolved = true;
   }
-  const res = await fetch(`/api/tickets/${tid}/reply`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
-  const data = await res.json();
-  if (!res.ok) { showToast(data.error || 'Could not update'); return; }
-  selectedSlot = null;
-  showToast(payload.slot_id ? 'Slot booked & WhatsApp reply logged!' : 'WhatsApp reply sent!');
-  await loadTickets();
+  try {
+    const res = await fetch(`/api/tickets/${tid}/reply`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+    const data = await res.json();
+    if (!res.ok) { showToast(data.error || 'Could not update'); return; }
+    delete draftNotes[tid];
+    selectedSlot = null;
+    showToast(payload.slot_id ? 'Bay booked & WhatsApp sent!' : 'WhatsApp reply added!');
+    await loadTickets();
+  } catch (e) {
+    showToast('Network error — please try again.');
+  } finally {
+    btn.disabled = false;
+  }
 }
 
-async function doHandover(tid) {
+async function doHandover(tid, markResolved, btn) {
   const target = document.getElementById('ho-target').value;
-  const note = document.getElementById('ho-note').value || 'Handled by advisor';
-  await fetch(`/api/tickets/${tid}/handover`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ target, note, mark_resolved: true }) });
-  showToast('Saved & moved to Done!');
-  await loadTickets();
+  const note = document.getElementById('ho-note').value.trim() || (markResolved ? 'Handled by advisor' : 'Follow-up logged');
+  const old = btn.textContent; btn.textContent = 'Saving...'; btn.disabled = true;
+  try {
+    const res = await fetch(`/api/tickets/${tid}/handover`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ target, note, mark_resolved: markResolved }) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    delete draftNotes[tid];
+    showToast(markResolved ? 'Saved & marked Done!' : 'Follow-up note saved (kept open)!');
+    await loadTickets();
+  } catch (e) {
+    showToast('Network error — note not saved.');
+    btn.textContent = old; btn.disabled = false;
+  }
 }
 
-async function forwardSales(tid) {
-  await fetch(`/api/tickets/${tid}/forward-sales`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ note: 'Forwarded from Service Desk to Showroom Sales' }) });
-  showToast('Lead sent to Sales Team!');
-  await loadTickets();
+async function forwardSales(tid, btn) {
+  btn.textContent = 'Sending...'; btn.disabled = true;
+  try {
+    const res = await fetch(`/api/tickets/${tid}/forward-sales`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ note: 'Forwarded from Service Desk to Showroom Sales' }) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    showToast('Lead sent to Sales Team!');
+    await loadTickets();
+  } catch (e) {
+    showToast('Network error — please retry.');
+    btn.textContent = 'Send Lead to Sales Team'; btn.disabled = false;
+  }
 }
 
 function openModal() { document.getElementById('sim-modal').style.display = 'flex'; }
@@ -400,7 +608,7 @@ function fillPreset(kind) {
 
 async function runLiveSim() {
   const btn = document.getElementById('sim-submit');
-  btn.textContent = 'Running AutoPulse AI...'; btn.disabled = true;
+  btn.textContent = 'Reading chat & checking bays...'; btn.disabled = true;
   const tid = 'LIVE_' + Date.now().toString().slice(-5);
   const thread = {
     thread_id: tid,
@@ -408,16 +616,23 @@ async function runLiveSim() {
     now: '2027-01-14T11:00:00+05:30',
     messages: [{ id: 'm1', channel: 'whatsapp', sender: 'customer', phone: document.getElementById('sim-phone').value.trim(), ts: '2027-01-14T11:00:00+05:30', type: 'text', text: document.getElementById('sim-text').value.trim() }]
   };
-  await fetch('/process', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(thread) });
-  btn.textContent = 'Send to AutoPulse AI'; btn.disabled = false;
-  closeModal();
-  currentCat = 'all';
-  activeId = tid;
-  showToast('New chat analyzed & added to queue!');
-  await loadTickets();
+  try {
+    const res = await fetch('/process', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(thread) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    closeModal();
+    currentCat = 'all';
+    activeId = tid;
+    showToast('Test chat analyzed & added!');
+    await loadTickets();
+  } catch (e) {
+    showToast('AI request failed — please try again.');
+  } finally {
+    btn.textContent = 'Send to AutoPulse AI'; btn.disabled = false;
+  }
 }
 
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
   if (['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
   const vis = filteredItems();
   const idx = vis.findIndex(x => x.ticket.thread_id === activeId);
