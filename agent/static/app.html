@@ -159,6 +159,11 @@ let currentCat = 'all';
 let cachedSlots = {};
 let selectedSlot = null;
 let draftNotes = {};
+let actionBusy = false;
+
+function cleanWord(s) {
+  return (s || '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+}
 
 const INTENT_LABELS = {
   service_booking: 'Service Booking',
@@ -553,8 +558,11 @@ async function copyPhone(p) {
 }
 
 async function sendReply(tid, btn) {
+  if (actionBusy) return;
   const msg = document.getElementById('reply-txt').value;
   if (!msg.trim() && !selectedSlot) { showToast('Type a message or pick a slot first.'); return; }
+  actionBusy = true;
+  const oldTxt = btn.textContent;
   btn.textContent = 'Sending...'; btn.disabled = true;
   const payload = { message: msg };
   if (selectedSlot) {
@@ -566,19 +574,27 @@ async function sendReply(tid, btn) {
   try {
     const res = await fetch(`/api/tickets/${tid}/reply`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
     const data = await res.json();
-    if (!res.ok) { showToast(data.error || 'Could not update'); return; }
+    if (!res.ok) { showToast(data.error || 'Could not update'); btn.textContent = oldTxt; return; }
     delete draftNotes[tid];
     selectedSlot = null;
-    showToast(payload.slot_id ? 'Bay booked & WhatsApp sent!' : 'WhatsApp reply added!');
+    if (payload.mark_resolved && currentCat !== 'done') {
+      const next = filteredItems().find(x => x.ticket.thread_id !== tid && getCategory(x) !== 'done');
+      if (next) activeId = next.ticket.thread_id;
+    }
+    showToast(payload.slot_id ? '✓ Bay booked & WhatsApp sent!' : '✓ WhatsApp reply sent!');
     await loadTickets();
   } catch (e) {
     showToast('Network error — please try again.');
+    btn.textContent = oldTxt;
   } finally {
+    actionBusy = false;
     btn.disabled = false;
   }
 }
 
 async function doHandover(tid, markResolved, btn) {
+  if (actionBusy) return;
+  actionBusy = true;
   const target = document.getElementById('ho-target').value;
   const note = document.getElementById('ho-note').value.trim() || (markResolved ? 'Handled by advisor' : 'Follow-up logged');
   const old = btn.textContent; btn.textContent = 'Saving...'; btn.disabled = true;
@@ -586,24 +602,35 @@ async function doHandover(tid, markResolved, btn) {
     const res = await fetch(`/api/tickets/${tid}/handover`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ target, note, mark_resolved: markResolved }) });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     delete draftNotes[tid];
-    showToast(markResolved ? 'Saved & marked Done!' : 'Follow-up note saved (kept open)!');
+    if (markResolved && currentCat !== 'done') {
+      const next = filteredItems().find(x => x.ticket.thread_id !== tid && getCategory(x) !== 'done');
+      if (next) activeId = next.ticket.thread_id;
+    }
+    showToast(markResolved ? '✓ Marked Done & moved to Done tab!' : '✓ Follow-up note saved!');
     await loadTickets();
   } catch (e) {
     showToast('Network error — note not saved.');
-    btn.textContent = old; btn.disabled = false;
+    btn.textContent = old;
+  } finally {
+    actionBusy = false;
+    btn.disabled = false;
   }
 }
 
 async function forwardSales(tid, btn) {
+  if (actionBusy) return;
+  actionBusy = true;
   btn.textContent = 'Sending...'; btn.disabled = true;
   try {
     const res = await fetch(`/api/tickets/${tid}/forward-sales`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ note: 'Forwarded from Service Desk to Showroom Sales' }) });
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    showToast('Lead sent to Sales Team!');
+    showToast('✓ Lead sent to Sales Team!');
     await loadTickets();
   } catch (e) {
     showToast('Network error — please retry.');
     btn.textContent = 'Send Lead to Sales Team'; btn.disabled = false;
+  } finally {
+    actionBusy = false;
   }
 }
 
