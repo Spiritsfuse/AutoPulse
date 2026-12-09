@@ -40,8 +40,14 @@ def _load_customer_index() -> Dict[str, Dict[str, Any]]:
 
 
 def _bootstrap_store():
-    """Load saved eval outputs on startup so /app opens with real threads immediately."""
-    if COCKPIT_STORE or not DEV_THREADS_DIR.exists() or not EVAL_OUT_DIR.exists():
+    """Load saved eval outputs locally, or bundled seed_data.json when deployed standalone."""
+    if COCKPIT_STORE:
+        return
+    if not DEV_THREADS_DIR.exists() or not EVAL_OUT_DIR.exists():
+        seed_path = Path(__file__).parent / "seed_data.json"
+        if seed_path.exists():
+            for it in json.loads(seed_path.read_text(encoding="utf-8")):
+                COCKPIT_STORE[it["thread"]["thread_id"]] = it
         return
     cust_idx = _load_customer_index()
     for out_file in sorted(EVAL_OUT_DIR.glob("*.json"))[:25]:
