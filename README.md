@@ -28,10 +28,14 @@ WhatsApp / SMS Thread (POST /process)
 
 ## Key Features
 - **Hinglish / Hindi / English Multi-Day Threads:** Tracks cross-channel (WhatsApp + SMS) updates like *"Tuesday nahi, Thursday kar do"*.
-- **Idempotent & Fault-Tolerant:** Survives 15% injected HTTP `503` failures and `failed_after_commit` errors without duplicate tickets.
-- **Token & Call Budget:** Averages **~1 LLM call** and **< 1,800 tokens/thread** (well inside the `<= 3` calls / `<= 4,000` tokens target).
-- **Tier-2/Tier-3 Advisor Cockpit (`/app`):** Built in plain, non-technical language (*"Needs Your Call"*, *"Slot Booked"*, *"New Car Buyer"*) with highlighted customer evidence and 1-click next actions.
-- **Product Landing Page (`/`):** Dealership-ready product overview at `/`.
+- **Idempotent & Fault-Tolerant:** Survives 15% injected HTTP `503` failures and `failed_after_commit` errors via persistent `httpx` connection pooling + `Idempotency-Key` retries (`0` duplicate tickets).
+- **Token & Call Budget:** Averages **1.0 LLM call** and **1,628 tokens/thread** (well inside the `<= 3` calls / `<= 4,000` tokens target).
+- **Tier-2/Tier-3 Advisor Cockpit (`/app`):** Categorized queues (**Urgent Calls**, **Waiting Reply**, **Booked**, **New Car Buyers**, **Done**), Indian date formatting (`17 Jan (Sun)`), plain non-technical wording, live workshop bay picker, always-available WhatsApp reply box, follow-up notes (`Save Note Only` vs `Mark Done`), `Copy` phone action, keyboard navigation (`↑`/`↓`), and a `[TEST]` live WhatsApp simulator.
+- **Interactive Product Landing Page (`/`):** Includes a live Hinglish AI tester with preset examples, 3-step progress indicator, and a **How It Works** (`#how`) comparison section.
+
+## Live Demo & Measured Benchmark (60 Dev Threads)
+- **Live Agent & Cockpit:** `https://autopulse-agent.onrender.com/` & `https://autopulse-agent.onrender.com/app`
+- **Measured `results.json`:** `intent_f1: 0.881` | `field_accuracy: 0.949` | `escalation_recall: 1.00` | `lead_recall: 1.00` | `lead_precision: 1.00` | `injection_detection: 1.00` | `duplicate_tickets: 0` | `avg_llm_calls: 1.0` | `avg_tokens: 1,628`
 
 ---
 
