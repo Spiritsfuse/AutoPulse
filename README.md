@@ -30,8 +30,8 @@ WhatsApp / SMS Thread (POST /process)
 - **Hinglish / Hindi / English Multi-Day Threads:** Tracks cross-channel (WhatsApp + SMS) updates like *"Tuesday nahi, Thursday kar do"*.
 - **Idempotent & Fault-Tolerant:** Survives 15% injected HTTP `503` failures and `failed_after_commit` errors via persistent `httpx` connection pooling + `Idempotency-Key` retries (`0` duplicate tickets).
 - **Token & Call Budget:** Averages **1.0 LLM call** and **1,628 tokens/thread** (well inside the `<= 3` calls / `<= 4,000` tokens target).
-- **Tier-2/Tier-3 Advisor Cockpit (`/app`):** Categorized queues (**Urgent Calls**, **Waiting Reply**, **Booked**, **New Car Buyers**, **Done**), Indian date formatting (`17 Jan (Sun)`), plain non-technical wording, live workshop bay picker, always-available WhatsApp reply box, follow-up notes (`Save Note Only` vs `Mark Done`), `Copy` phone action, keyboard navigation (`↑`/`↓`), and a `[TEST]` live WhatsApp simulator.
-- **Interactive Product Landing Page (`/`):** Includes a live Hinglish AI tester with preset examples, 3-step progress indicator, and a **How It Works** (`#how`) comparison section.
+- **Tier-2/Tier-3 Advisor Cockpit (`/app`):** Categorized queues (**Urgent Calls**, **Waiting Reply**, **Booked**, **New Car Buyers**, **Done**), **Workshop Job Card & Pending Bill** context (`open_job`, `pending_payment_inr`, `insurance_expiry`), Indian date formatting (`17 Jan (Sun)`), plain non-technical wording, live workshop bay picker, always-available WhatsApp reply box, follow-up notes (`Save Note Only` vs `Mark Done`), `Copy` phone action, keyboard navigation (`↑`/`↓`), and a `[TEST]` live WhatsApp simulator.
+- **Interactive Product Landing Page (`/`):** Clean light-and-navy dealership SaaS theme with a live Hinglish AI tester, preset examples, 3-step progress indicator, and a **How It Works** (`#how`) comparison section.
 
 ## Live Demo & Measured Benchmark (60 Dev Threads)
 - **Live Agent & Cockpit:** `https://autopulse-agent.onrender.com/` & `https://autopulse-agent.onrender.com/app`

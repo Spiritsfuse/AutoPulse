@@ -311,11 +311,25 @@ async def _process_thread_inner(thread: Dict[str, Any], tools: MockToolsClient) 
         "needs_human": needs_human,
         "usage": usage,
     }
+    open_job = None
+    pending_inr = customer.get("pending_payment_inr") if customer else None
+    ins_expiry = None
+    if customer and customer.get("vehicles"):
+        v_ref = matched_v if 'matched_v' in locals() and matched_v else customer["vehicles"][0]
+        ins_expiry = v_ref.get("insurance_expiry")
+        for v in customer["vehicles"]:
+            if v.get("open_job"):
+                open_job = v["open_job"]
+                break
+
     meta = {
         "summary": ext.get("summary", ""),
         "key_phrases": ext.get("key_phrases", []),
         "customer_name": customer.get("name") if customer else None,
         "customer_phone": (customer.get("phones") or [None])[0] if customer else (phones[0] if phones else None),
+        "open_job": open_job,
+        "pending_payment_inr": pending_inr,
+        "insurance_expiry": ins_expiry,
         "confidence": confidence,
     }
     return {"ticket": ticket, "meta": meta}

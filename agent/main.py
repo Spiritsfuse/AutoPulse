@@ -64,6 +64,8 @@ def _bootstrap_store():
             cust = cust_idx.get(cid, {})
             phone = (cust.get("phones") or [None])[0] or (thread["messages"][0].get("phone") if thread.get("messages") else None)
             ev = ticket.get("sales_lead", {}).get("evidence", [])
+            open_job = next((v.get("open_job") for v in cust.get("vehicles", []) if v.get("open_job")), None)
+            ins_exp = (cust.get("vehicles") or [{}])[0].get("insurance_expiry")
             COCKPIT_STORE[thread["thread_id"]] = {
                 "thread": thread,
                 "ticket": ticket,
@@ -72,6 +74,9 @@ def _bootstrap_store():
                     "key_phrases": ev,
                     "customer_name": cust.get("name"),
                     "customer_phone": phone,
+                    "open_job": open_job,
+                    "pending_payment_inr": cust.get("pending_payment_inr"),
+                    "insurance_expiry": ins_exp,
                     "confidence": 0.9,
                 },
                 "latency_ms": rec.get("latency_ms", 0),
