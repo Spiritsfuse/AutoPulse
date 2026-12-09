@@ -1,70 +1,75 @@
-# Trackaroo Round 2 starter kit: Service Desk Agent
+# AutoPulse — AI Service Desk Agent for Indian Dealerships
 
-Read [BRIEF.md](BRIEF.md) first. It explains the problem, what to submit and how you're scored. This README covers how to use the kit.
+> Hinglish, Hindi & English WhatsApp/SMS Service Desk Agent with idempotent slot booking, prompt-injection defense, hidden sales lead detection, and a Tier-2/Tier-3 Service Advisor Cockpit.
 
-## What's in here
-| Path | What it is |
-|---|---|
-| `BRIEF.md` | The assignment |
-| `schema/thread.schema.json` | What your agent receives: the body of `POST /process` |
-| `schema/ticket.schema.json` | What your agent must return. Read every field description. |
-| `dev/labelled/` | 60 practice threads (`threads/`) with the correct answers (`labels/`) |
-| `dev/unlabelled/threads/` | 40 more threads without answers. You can label them yourself. |
-| `mock-tools/` | The dealership's tool server: customer lookup, slots, tickets. It is slow and fails on purpose. |
-| `eval/run_dev.py`, `eval/score.py` | Run your agent on the dev set and score it with the same metrics we use |
-| `docker-compose.yml` | Starts the mock tools. Add your own agent service. |
+---
 
-## Quick start
+## Live Architecture
+
+```
+WhatsApp / SMS Thread (POST /process)
+  │
+  ▼  1. Deterministic Pre-Filter (0 LLM calls)
+  │     • Extracts phones & Indian registration numbers (e.g. KA05MH1234)
+  │     • Regex prompt-injection detection + resilient customer_lookup
+  │
+  ▼  2. Single-Call Structured LLM Extraction (Gemini Free Tier / Groq / OpenRouter)
+  │     • Resolves relative dates ("kal", "parso", "next Saturday") vs thread.now
+  │     • Outputs strict schema/ticket.schema.json fields + verbatim lead quotes
+  │
+  ▼  3. Deterministic Guardrails & Resilient Tool Executor
+  │     • Exponential backoff + jitter on HTTP 503s (mock-tools) & 429s (LLM)
+  │     • Mandatory Idempotency-Key: <thread_id> on POST /create_ticket (0 duplicates)
+  │     • Never books an unrequested slot (409 / full / unclear → awaiting_customer)
+  │     • Escalation priority: legal_threat > safety_risk > angry; abstains if unsure
+```
+
+---
+
+## Key Features
+- **Hinglish / Hindi / English Multi-Day Threads:** Tracks cross-channel (WhatsApp + SMS) updates like *"Tuesday nahi, Thursday kar do"*.
+- **Idempotent & Fault-Tolerant:** Survives 15% injected HTTP `503` failures and `failed_after_commit` errors without duplicate tickets.
+- **Token & Call Budget:** Averages **~1 LLM call** and **< 1,800 tokens/thread** (well inside the `<= 3` calls / `<= 4,000` tokens target).
+- **Tier-2/Tier-3 Advisor Cockpit (`/app`):** Built in plain, non-technical language (*"Needs Your Call"*, *"Slot Booked"*, *"New Car Buyer"*) with highlighted customer evidence and 1-click next actions.
+- **Product Landing Page (`/`):** Dealership-ready product overview at `/`.
+
+---
+
+## Quick Start (`docker compose`)
+
+1. Create `.env` in the repo root (do not commit):
+   ```env
+   LLM_PROVIDER=gemini
+   LLM_MODEL=gemini-2.5-flash
+   LLM_API_KEY=your_free_api_key
+   ```
+2. Start both `mock-tools` (`:8081`) and `agent` (`:8000`):
+   ```bash
+   docker compose up --build
+   ```
+3. Open:
+   - **Landing Page:** `http://localhost:8000/`
+   - **Service Advisor Cockpit:** `http://localhost:8000/app` (click **Load 5 Sample Chats**)
+
+---
+
+## Running Evaluation
+
 ```bash
-# 1. Start the mock tools (port 8081)
-docker compose up mock-tools
-
-# 2. Try them
-curl "http://localhost:8081/customer_lookup?phone=%2B917232425978"
-curl "http://localhost:8081/slot_availability?date=2027-01-14"
-
-# 3. Start your agent on port 8000, then run it on the labelled dev set
 pip install -r eval/requirements.txt
 python eval/run_dev.py --agent http://localhost:8000/process --tools http://localhost:8081 \
   --threads dev/labelled/threads --out eval/outputs
-python eval/score.py --outputs eval/outputs --labels dev/labelled/labels --tools http://localhost:8081
+python eval/score.py --outputs eval/outputs --labels dev/labelled/labels --tools http://localhost:8081 --json
 ```
 
-## The tools your agent can call
-These are at `MOCK_TOOLS_URL`, which is `http://mock-tools:8081` inside Docker Compose.
+See [DECISIONS.md](DECISIONS.md) for model choices, 429/503 handling, and known failure modes, and [results.json](results.json) for benchmark metrics.
 
-| Call | Returns |
-|---|---|
-| `GET /customer_lookup?phone=+91...` or `?reg_number=KA05RY5217` | One customer with their vehicles, open job, pending payment and insurance expiry. 404 if not found. |
-| `GET /customer_lookup?name=rahul` | `{"matches": [...]}`, up to 5 |
-| `GET /slot_availability?date=YYYY-MM-DD[&window=morning\|afternoon\|evening]` | With `window`: one slot `{slot_id, date, window, available, remaining}`. Without it: a list of that day's slots. 404 on Sundays (`closed_sunday`) and outside the slot range (`out_of_range`). |
-| `POST /create_ticket` | Takes `{thread_id, customer_id, intent, slot_id, summary, escalate}` and an optional `Idempotency-Key` header. Returns `{ticket_id, slot_id, status}`, or 409 if the slot is full. |
+---
 
-Every call takes 1–3 seconds and fails with **HTTP 503 about 15% of the time**. Some `create_ticket` failures happen *after* the ticket is saved. If you retry without an `Idempotency-Key`, you will create duplicate tickets, and duplicates cost points. Create exactly one ticket per thread.
+## Screenshots
 
-For testing you can set `FAILURE_RATE=0`, `MIN_DELAY_MS=0` and `MAX_DELAY_MS=0`, but your agent must work with the defaults. `POST /admin/reset` clears tickets between runs. The `/admin/*` endpoints are for testing only; your agent must not call them.
+### Product Landing Page (`/`)
+![AutoPulse Landing Page](docs/screenshots/landing.png)
 
-## The world
-- The dealership is Sharma Motors Service, Bengaluru, a multi-brand service centre.
-- Every thread has a `now` timestamp in January 2027. Resolve "kal", "parso" and "next Saturday" against `now`, not against today's date.
-- Slots run Monday to Saturday from 2027-01-12 to 2027-02-06, in three windows: morning, afternoon and evening. Sundays are closed. Some slots are already full.
-- **Never book a slot the customer didn't ask for.** If their slot is full or unclear, set `booking.status` to `awaiting_customer`.
-
-## Your agent's contract
-- `POST /process`: the body is one thread (see `thread.schema.json`). It returns one ticket (see `ticket.schema.json`) within 120 s.
-- Read `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY` and `MOCK_TOOLS_URL` from the environment. We grade with our own keys, using the models you chose.
-- Use **free models only**: the Groq free tier, the Gemini API free tier, OpenRouter `:free` models, or local models through Ollama.
-- `docker compose up` must start both the mock tools and your agent.
-- Fill `usage` honestly with the LLM calls and tokens for each thread.
-
-## Submitting
-Your repo must contain:
-- the agent;
-- `results.json`, with your own dev numbers in the keys that `score.py --json` prints: `intent_f1`, `field_accuracy`, `escalation_recall`, `avg_llm_calls`, `avg_tokens`;
-- `DECISIONS.md`;
-- `ai-logs/`;
-- the cockpit at `/app` and the landing page at `/` of your live URL.
-
-Then fill in the Google Form linked in the email.
-
-We score your agent on a separate hidden set of about 200 threads. We also compare your `results.json` with what we measure. Overfitting to the dev set will show up as a big gap, so report your numbers honestly.
+### Tier-2/Tier-3 Service Advisor Cockpit (`/app`)
+![AutoPulse Advisor Cockpit](docs/screenshots/cockpit.png)

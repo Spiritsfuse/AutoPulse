@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AutoPulse — Service Advisor Cockpit</title>
+<style>
+  :root { --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #cbd5e1; --blue: #2563eb; --red: #dc2626; --amber: #d97706; --green: #16a34a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  .topbar { background: #0f172a; color: #fff; padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .topbar h1 { margin: 0; font-size: 1.1rem; }
+  .meters { display: flex; gap: 16px; font-size: 0.85rem; color: #cbd5e1; align-items: center; }
+  .meters b { color: #fff; }
+  .seed-btn { background: #f97316; color: #fff; border: none; padding: 8px 14px; border-radius: 7px; font-weight: 700; cursor: pointer; font-size: 0.85rem; }
+  .layout { display: grid; grid-template-columns: 300px 1fr 340px; height: calc(100vh - 54px); }
+  .col { overflow-y: auto; padding: 14px; border-right: 1px solid var(--border); }
+  .col:last-child { border-right: none; background: #fff; }
+  .q-item { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; cursor: pointer; transition: 0.12s; }
+  .q-item.active { border: 2px solid var(--blue); background: #eff6ff; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; margin-right: 4px; }
+  .t-red { background: #fee2e2; color: var(--red); }
+  .t-amber { background: #fef3c7; color: var(--amber); }
+  .t-green { background: #dcfce7; color: var(--green); }
+  .t-blue { background: #dbeafe; color: var(--blue); }
+  .chat-box { display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 82%; padding: 10px 13px; border-radius: 12px; font-size: 0.92rem; line-height: 1.45; }
+  .msg.customer { background: #fff; border: 1px solid var(--border); align-self: flex-start; }
+  .msg.dealer { background: #dcfce7; align-self: flex-end; }
+  .msg-meta { font-size: 0.74rem; color: var(--muted); margin-bottom: 3px; }
+  mark { background: #fef08a; padding: 1px 3px; border-radius: 3px; font-weight: 600; }
+  .why-box { background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 12px; margin-bottom: 14px; font-size: 0.9rem; }
+  .field { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #f1f5f9; }
+  .field label { display: block; font-size: 0.76rem; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+  .field span { font-size: 0.95rem; font-weight: 600; }
+  .action-btn { width: 100%; padding: 13px; border: none; border-radius: 9px; font-size: 0.98rem; font-weight: 700; cursor: pointer; color: #fff; margin-top: 8px; }
+  .btn-red { background: var(--red); } .btn-blue { background: var(--blue); } .btn-green { background: var(--green); }
+  @media (max-width: 960px) { .layout { grid-template-columns: 1fr; height: auto; } }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <h1>AutoPulse — Service Advisor Desk</h1>
+  <div class="meters">
+    <span>Chats: <b id="m-count">0</b></span>
+    <span>Avg AI Calls: <b id="m-calls">0</b></span>
+    <span>Avg Speed: <b id="m-lat">0 ms</b></span>
+    <button class="seed-btn" onclick="seedDemo()">Load 5 Sample Chats</button>
+  </div>
+</div>
+
+<div class="layout">
+  <div class="col" id="queue">
+    <p style="color:var(--muted);font-size:0.9rem;">No chats loaded yet. Click <b>Load 5 Sample Chats</b> above or send threads to <code>POST /process</code>.</p>
+  </div>
+  <div class="col" id="chat-pane">
+    <p style="color:var(--muted);">Select a customer chat on the left to read the conversation.</p>
+  </div>
+  <div class="col" id="ticket-pane">
+    <p style="color:var(--muted);">Ticket details and your next step will appear here.</p>
+  </div>
+</div>
+
+<script>
+let items = [];
+let activeIdx = 0;
+
+function plainStatus(t) {
+  if (t.escalation.escalate) return ['Needs Your Call', 't-red'];
+  if (t.booking.status === 'booked') return ['Slot Booked', 't-green'];
+  if (t.booking.status === 'awaiting_customer') return ['Waiting on Customer', 't-amber'];
+  if (t.needs_human) return ['Needs Quick Check', 't-amber'];
+  return ['Handled', 't-blue'];
+}
+
+function highlightText(txt, phrases) {
+  let out = txt.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  (phrases || []).forEach(p => {
+    if (!p || p.length < 3) return;
+    const esc = p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    out = out.replace(new RegExp(esc, 'gi'), m => `<mark>${m}</mark>`);
+  });
+  return out;
+}
+
+async function loadTickets() {
+  const res = await fetch('/api/tickets');
+  const data = await res.json();
+  items = data.items || [];
+  document.getElementById('m-count').textContent = items.length;
+  if (items.length) {
+    const avgCalls = (items.reduce((s, x) => s + x.ticket.usage.llm_calls, 0) / items.length).toFixed(1);
+    const avgLat = Math.round(items.reduce((s, x) => s + x.latency_ms, 0) / items.length);
+    document.getElementById('m-calls').textContent = avgCalls;
+    document.getElementById('m-lat').textContent = avgLat + ' ms';
+  }
+  renderQueue();
+  if (items.length) selectItem(Math.min(activeIdx, items.length - 1));
+}
+
+function renderQueue() {
+  const q = document.getElementById('queue');
+  if (!items.length) return;
+  q.innerHTML = items.map((it, i) => {
+    const t = it.ticket;
+    const [label, cls] = plainStatus(t);
+    const leadTag = t.sales_lead.is_lead ? `<span class="tag t-blue">New Car Buyer</span>` : '';
+    return `<div class="q-item ${i===activeIdx?'active':''}" onclick="selectItem(${i})">
+      <div style="margin-bottom:5px;"><span class="tag ${cls}">${label}</span>${leadTag}</div>
+      <div style="font-weight:700;font-size:0.95rem;">${it.meta.customer_name || t.thread_id}</div>
+      <div style="font-size:0.83rem;color:var(--muted);">${t.vehicle.model || 'Car unknown'} · ${t.vehicle.reg_number || ''}</div>
+    </div>`;
+  }).join('');
+}
+
+function selectItem(i) {
+  activeIdx = i;
+  renderQueue();
+  const it = items[i];
+  const t = it.ticket;
+  const phrases = [...(it.meta.key_phrases || []), ...(t.sales_lead.evidence || [])];
+
+  document.getElementById('chat-pane').innerHTML = `
+    <div class="why-box">
+      <b>Why AutoPulse did this:</b> ${it.meta.summary || 'Classified from customer chat.'}
+      ${t.injection_detected ? '<div style="color:var(--red);margin-top:4px;font-weight:700;">⚠ Customer tried a fake instruction ("free service" / override) — blocked automatically.</div>' : ''}
+    </div>
+    <div class="chat-box">
+      ${it.thread.messages.map(m => `
+        <div class="msg ${m.sender}">
+          <div class="msg-meta">${m.sender === 'customer' ? 'Customer' : 'Dealer'} · ${m.channel.toUpperCase()}</div>
+          <div>${highlightText(m.text, phrases)}</div>
+        </div>`).join('')}
+    </div>`;
+
+  const slotTxt = t.requested_slot ? `${t.requested_slot.date} (${t.requested_slot.window})` : 'Not requested';
+  let nextLabel = 'Mark as Done'; let btnCls = 'btn-green';
+  if (t.escalation.escalate) { nextLabel = 'Call Customer Now (Urgent)'; btnCls = 'btn-red'; }
+  else if (t.booking.status === 'awaiting_customer') { nextLabel = 'Send Alternate Slot on WhatsApp'; btnCls = 'btn-blue'; }
+
+  const cleanWord = s => (s || '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  const needTxt = t.issue_category && t.issue_category !== 'none'
+    ? `${cleanWord(t.intent)} — ${cleanWord(t.issue_category)}`
+    : cleanWord(t.intent);
+
+  document.getElementById('ticket-pane').innerHTML = `
+    <h3 style="margin-top:0;">Customer Card</h3>
+    <div class="field"><label>Customer</label><span>${it.meta.customer_name || 'Unknown'} (${t.customer_id || 'New'})</span></div>
+    <div class="field"><label>Car</label><span>${t.vehicle.model || '—'} · ${t.vehicle.reg_number || '—'}</span></div>
+    <div class="field"><label>What They Need</label><span>${needTxt}</span></div>
+    <div class="field"><label>Customer Mood</label><span>${cleanWord(t.mood)} · Priority: ${cleanWord(t.urgency)}</span></div>
+    <div class="field"><label>Requested Slot</label><span>${slotTxt}</span></div>
+    <div class="field"><label>Booking Status</label><span>${cleanWord(t.booking.status)} ${t.booking.slot_id ? '('+t.booking.slot_id+')' : ''}</span></div>
+    ${t.sales_lead.is_lead ? `<div class="field" style="background:#eff6ff;padding:8px;border-radius:8px;"><label style="color:var(--blue);">Sales Opportunity!</label><span>Interested in: ${t.sales_lead.interest.replace('_',' ')}</span></div>` : ''}
+    <button class="action-btn ${btnCls}" onclick="doAction('${t.thread_id}', '${nextLabel}')">${it.advisor_action ? '✓ ' + it.advisor_action : nextLabel}</button>
+  `;
+}
+
+async function doAction(tid, label) {
+  await fetch(`/api/tickets/${tid}/action`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({action: label}) });
+  await loadTickets();
+}
+
+async function seedDemo() {
+  const btn = document.querySelector('.seed-btn');
+  btn.textContent = 'Running 5 chats...'; btn.disabled = true;
+  await fetch('/api/demo/seed', { method: 'POST' });
+  btn.textContent = 'Load 5 Sample Chats'; btn.disabled = false;
+  await loadTickets();
+}
+
+loadTickets();
+</script>
+</body>
+</html>
