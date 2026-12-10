@@ -199,10 +199,12 @@ async function tryLive() {
   }, 2200);
 
   const tid = 'LP_' + Date.now().toString().slice(-5);
+  let sid = localStorage.getItem('autopulse_sid');
+  if (!sid) { sid = 's_' + Math.random().toString(36).slice(2, 10); localStorage.setItem('autopulse_sid', sid); }
   try {
     const res = await fetch('/process', {
       method: 'POST',
-      headers: {'Content-Type':'application/json'},
+      headers: {'Content-Type':'application/json', 'X-Session-Id': sid},
       body: JSON.stringify({
         thread_id: tid,
         dealership: 'Sharma Motors Service, Bengaluru',

@@ -78,3 +78,33 @@ def test_advisor_workflows_reply_slot_409_handover_sales():
     fs = client.post(f"/api/tickets/{tid_waiting}/forward-sales", json={"note": "Interested in Fronx exchange"})
     assert fs.status_code == 200
     assert fs.json()["item"]["advisor_state"]["sales_forwarded"] is True
+
+
+def test_session_isolation_reopen_and_reset_demo():
+    h_a = {"X-Session-Id": "session_alpha"}
+    h_b = {"X-Session-Id": "session_beta"}
+
+    items_a = client.get("/api/tickets", headers=h_a).json()["items"]
+    tid = items_a[0]["ticket"]["thread_id"]
+
+    # Session A marks ticket Done
+    r_done = client.post(f"/api/tickets/{tid}/handover", json={"target": "Advisor Resolved", "note": "Closed in A", "mark_resolved": True}, headers=h_a)
+    assert r_done.json()["item"]["advisor_state"]["resolved"] is True
+
+    # Session B must still see that ticket as open (isolated!)
+    items_b = client.get("/api/tickets", headers=h_b).json()["items"]
+    b_item = next(x for x in items_b if x["ticket"]["thread_id"] == tid)
+    assert b_item["advisor_state"]["resolved"] is False
+
+    # Session A reopens ticket
+    r_reopen = client.post(f"/api/tickets/{tid}/handover", json={"target": "Advisor Resolved", "note": "Reopened", "mark_resolved": False}, headers=h_a)
+    assert r_reopen.json()["item"]["advisor_state"]["resolved"] is False
+
+    # Session A resets demo cleanly
+    client.post(f"/api/tickets/{tid}/handover", json={"target": "Advisor Resolved", "note": "Done again", "mark_resolved": True}, headers=h_a)
+    r_rst = client.post("/api/demo/reset", headers=h_a)
+    assert r_rst.status_code == 200 and r_rst.json()["ok"] is True
+    items_a_after = client.get("/api/tickets", headers=h_a).json()["items"]
+    a_item = next(x for x in items_a_after if x["ticket"]["thread_id"] == tid)
+    assert a_item["advisor_state"]["resolved"] is False
+    assert a_item["advisor_state"]["notes"] == []

@@ -1,13 +1,15 @@
-"""AutoPulse FastAPI Server: POST /process, Landing (/), Advisor Cockpit (/app), and real workflow APIs."""
+"""AutoPulse FastAPI Server: POST /process, Landing (/), Advisor Cockpit (/app), and session-isolated workflow APIs."""
 import asyncio
+import copy
 import json
 import os
 import time
+from collections import OrderedDict
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Header
 from fastapi.responses import FileResponse, JSONResponse
 
 # Load local .env only for unset vars (Docker/grader env vars always take precedence)
@@ -29,7 +31,9 @@ DEV_THREADS_DIR = ROOT_DIR / "dev" / "labelled" / "threads"
 EVAL_OUT_DIR = ROOT_DIR / "eval" / "outputs"
 CUSTOMERS_PATH = ROOT_DIR / "mock-tools" / "data" / "customers.json"
 
-COCKPIT_STORE: Dict[str, Dict[str, Any]] = {}
+MAX_SESSIONS = 60
+BASE_SEED: Dict[str, Dict[str, Any]] = {}
+SESSIONS: "OrderedDict[str, Dict[str, Dict[str, Any]]]" = OrderedDict()
 
 
 def _load_customer_index() -> Dict[str, Dict[str, Any]]:
@@ -39,59 +43,65 @@ def _load_customer_index() -> Dict[str, Dict[str, Any]]:
     return {c["customer_id"]: c for c in data if "customer_id" in c}
 
 
-def _bootstrap_store():
-    """Load saved eval outputs locally, or bundled seed_data.json when deployed standalone."""
-    if COCKPIT_STORE:
+def _load_base_seed():
+    if BASE_SEED:
         return
-    if not DEV_THREADS_DIR.exists() or not EVAL_OUT_DIR.exists():
+    if DEV_THREADS_DIR.exists() and EVAL_OUT_DIR.exists():
+        cust_idx = _load_customer_index()
+        for out_file in sorted(EVAL_OUT_DIR.glob("*.json"))[:25]:
+            t_file = DEV_THREADS_DIR / out_file.name
+            if not t_file.exists():
+                continue
+            try:
+                rec = json.loads(out_file.read_text(encoding="utf-8"))
+                ticket = rec.get("output")
+                thread = json.loads(t_file.read_text(encoding="utf-8"))
+                if not ticket:
+                    continue
+                cid = ticket.get("customer_id")
+                cust = cust_idx.get(cid, {})
+                phone = (cust.get("phones") or [None])[0] or (thread["messages"][0].get("phone") if thread.get("messages") else None)
+                ev = ticket.get("sales_lead", {}).get("evidence", [])
+                open_job = next((v.get("open_job") for v in cust.get("vehicles", []) if v.get("open_job")), None)
+                ins_exp = (cust.get("vehicles") or [{}])[0].get("insurance_expiry")
+                BASE_SEED[thread["thread_id"]] = {
+                    "thread": thread,
+                    "ticket": ticket,
+                    "meta": {
+                        "summary": f"{ticket['intent'].replace('_', ' ').title()} ({ticket['mood']}, {ticket['urgency']} priority)",
+                        "key_phrases": ev,
+                        "customer_name": cust.get("name"),
+                        "customer_phone": phone,
+                        "open_job": open_job,
+                        "pending_payment_inr": cust.get("pending_payment_inr"),
+                        "insurance_expiry": ins_exp,
+                        "confidence": 0.9,
+                    },
+                    "latency_ms": rec.get("latency_ms", 0),
+                    "advisor_state": {"resolved": False, "handed_over_to": None, "sales_forwarded": False, "notes": []},
+                }
+            except Exception:
+                continue
+    else:
         seed_path = Path(__file__).parent / "seed_data.json"
         if seed_path.exists():
             for it in json.loads(seed_path.read_text(encoding="utf-8")):
-                COCKPIT_STORE[it["thread"]["thread_id"]] = it
-        return
-    cust_idx = _load_customer_index()
-    for out_file in sorted(EVAL_OUT_DIR.glob("*.json"))[:25]:
-        t_file = DEV_THREADS_DIR / out_file.name
-        if not t_file.exists():
-            continue
-        try:
-            rec = json.loads(out_file.read_text(encoding="utf-8"))
-            ticket = rec.get("output")
-            thread = json.loads(t_file.read_text(encoding="utf-8"))
-            if not ticket:
-                continue
-            cid = ticket.get("customer_id")
-            cust = cust_idx.get(cid, {})
-            phone = (cust.get("phones") or [None])[0] or (thread["messages"][0].get("phone") if thread.get("messages") else None)
-            ev = ticket.get("sales_lead", {}).get("evidence", [])
-            open_job = next((v.get("open_job") for v in cust.get("vehicles", []) if v.get("open_job")), None)
-            ins_exp = (cust.get("vehicles") or [{}])[0].get("insurance_expiry")
-            COCKPIT_STORE[thread["thread_id"]] = {
-                "thread": thread,
-                "ticket": ticket,
-                "meta": {
-                    "summary": f"{ticket['intent'].replace('_', ' ').title()} ({ticket['mood']}, {ticket['urgency']} priority)",
-                    "key_phrases": ev,
-                    "customer_name": cust.get("name"),
-                    "customer_phone": phone,
-                    "open_job": open_job,
-                    "pending_payment_inr": cust.get("pending_payment_inr"),
-                    "insurance_expiry": ins_exp,
-                    "confidence": 0.9,
-                },
-                "latency_ms": rec.get("latency_ms", 0),
-                "advisor_state": {
-                    "resolved": False,
-                    "handed_over_to": None,
-                    "sales_forwarded": False,
-                    "notes": [],
-                },
-            }
-        except Exception:
-            continue
+                BASE_SEED[it["thread"]["thread_id"]] = it
 
 
-_bootstrap_store()
+_load_base_seed()
+
+
+def _get_store(session_id: Optional[str]) -> Dict[str, Dict[str, Any]]:
+    sid = (session_id or "default").strip()[:64] or "default"
+    if sid in SESSIONS:
+        SESSIONS.move_to_end(sid)
+        return SESSIONS[sid]
+    store = copy.deepcopy(BASE_SEED)
+    SESSIONS[sid] = store
+    while len(SESSIONS) > MAX_SESSIONS:
+        SESSIONS.popitem(last=False)
+    return store
 
 
 @app.get("/health")
@@ -110,20 +120,21 @@ async def cockpit():
 
 
 @app.post("/process")
-async def process(thread: Dict[str, Any]):
+async def process(thread: Dict[str, Any], x_session_id: Optional[str] = Header(None)):
     t0 = time.perf_counter()
     tools = MockToolsClient()
     result = await process_thread(thread, tools)
     latency_ms = round((time.perf_counter() - t0) * 1000)
 
+    store = _get_store(x_session_id)
     tid = thread["thread_id"]
-    prev_state = COCKPIT_STORE.get(tid, {}).get("advisor_state") or {
+    prev_state = store.get(tid, {}).get("advisor_state") or {
         "resolved": False,
         "handed_over_to": None,
         "sales_forwarded": False,
         "notes": [],
     }
-    COCKPIT_STORE[tid] = {
+    store[tid] = {
         "thread": thread,
         "ticket": result["ticket"],
         "meta": result["meta"],
@@ -134,8 +145,9 @@ async def process(thread: Dict[str, Any]):
 
 
 @app.get("/api/tickets")
-async def list_tickets():
-    items = list(COCKPIT_STORE.values())
+async def list_tickets(x_session_id: Optional[str] = Header(None)):
+    store = _get_store(x_session_id)
+    items = list(store.values())
     prio = {"high": 0, "medium": 1, "low": 2}
     items.sort(
         key=lambda x: (
@@ -145,6 +157,15 @@ async def list_tickets():
         )
     )
     return {"items": items}
+
+
+@app.post("/api/demo/reset")
+async def reset_demo_session(x_session_id: Optional[str] = Header(None)):
+    """Reset ONLY this browser's isolated session back to clean demo threads."""
+    sid = (x_session_id or "default").strip()[:64] or "default"
+    SESSIONS[sid] = copy.deepcopy(BASE_SEED)
+    SESSIONS.move_to_end(sid)
+    return {"ok": True, "count": len(SESSIONS[sid])}
 
 
 @app.get("/api/slots")
@@ -158,7 +179,10 @@ async def get_available_slots(date: Optional[str] = None):
         start_dt = datetime.fromisoformat("2027-01-14").date()
 
     dates = [(start_dt + timedelta(days=offset)).isoformat() for offset in range(0, 4)]
-    results = await asyncio.gather(*(tools.slot_availability(d_str) for d_str in dates))
+    try:
+        results = await asyncio.gather(*(tools.slot_availability(d_str) for d_str in dates))
+    finally:
+        await tools.aclose()
     slots: List[Dict[str, Any]] = []
     for res in results:
         if res["ok"] and isinstance(res["data"], list):
@@ -169,9 +193,10 @@ async def get_available_slots(date: Optional[str] = None):
 
 
 @app.post("/api/tickets/{thread_id}/reply")
-async def send_reply(thread_id: str, body: Dict[str, Any]):
+async def send_reply(thread_id: str, body: Dict[str, Any], x_session_id: Optional[str] = Header(None)):
     """Append advisor WhatsApp/SMS reply to thread and optionally book a chosen slot."""
-    item = COCKPIT_STORE.get(thread_id)
+    store = _get_store(x_session_id)
+    item = store.get(thread_id)
     if not item:
         return JSONResponse({"error": "thread_not_found"}, status_code=404)
 
@@ -182,17 +207,20 @@ async def send_reply(thread_id: str, body: Dict[str, Any]):
 
     if slot_id:
         tools = MockToolsClient()
-        res = await tools.create_ticket(
-            {
-                "thread_id": f"{thread_id}-advisor-{slot_id}",
-                "customer_id": item["ticket"].get("customer_id"),
-                "intent": item["ticket"].get("intent", "service_booking"),
-                "slot_id": slot_id,
-                "summary": f"Advisor confirmed slot {slot_id}",
-                "escalate": False,
-            },
-            idempotency_key=f"{thread_id}-{slot_id}",
-        )
+        try:
+            res = await tools.create_ticket(
+                {
+                    "thread_id": f"{thread_id}-advisor-{slot_id}",
+                    "customer_id": item["ticket"].get("customer_id"),
+                    "intent": item["ticket"].get("intent", "service_booking"),
+                    "slot_id": slot_id,
+                    "summary": f"Advisor confirmed slot {slot_id}",
+                    "escalate": False,
+                },
+                idempotency_key=f"{x_session_id or 'def'}-{thread_id}-{slot_id}",
+            )
+        finally:
+            await tools.aclose()
         if res["status"] == 409:
             return JSONResponse({"error": "That slot just filled up. Pick another time."}, status_code=409)
         if res["status"] not in (200, 201):
@@ -223,8 +251,9 @@ async def send_reply(thread_id: str, body: Dict[str, Any]):
 
 
 @app.post("/api/tickets/{thread_id}/handover")
-async def handover_ticket(thread_id: str, body: Dict[str, Any]):
-    item = COCKPIT_STORE.get(thread_id)
+async def handover_ticket(thread_id: str, body: Dict[str, Any], x_session_id: Optional[str] = Header(None)):
+    store = _get_store(x_session_id)
+    item = store.get(thread_id)
     if not item:
         return JSONResponse({"error": "thread_not_found"}, status_code=404)
     target = body.get("target", "Service Manager")
@@ -232,14 +261,15 @@ async def handover_ticket(thread_id: str, body: Dict[str, Any]):
     item["advisor_state"]["handed_over_to"] = target
     if note:
         item["advisor_state"]["notes"].append(f"[{target}] {note}")
-    if body.get("mark_resolved", True):
-        item["advisor_state"]["resolved"] = True
+    if "mark_resolved" in body:
+        item["advisor_state"]["resolved"] = bool(body["mark_resolved"])
     return {"ok": True, "item": item}
 
 
 @app.post("/api/tickets/{thread_id}/forward-sales")
-async def forward_sales(thread_id: str, body: Dict[str, Any]):
-    item = COCKPIT_STORE.get(thread_id)
+async def forward_sales(thread_id: str, body: Dict[str, Any], x_session_id: Optional[str] = Header(None)):
+    store = _get_store(x_session_id)
+    item = store.get(thread_id)
     if not item:
         return JSONResponse({"error": "thread_not_found"}, status_code=404)
     note = (body.get("note") or "").strip()
@@ -250,27 +280,31 @@ async def forward_sales(thread_id: str, body: Dict[str, Any]):
 
 
 @app.post("/api/demo/seed")
-async def seed_demo():
-    """Process 4 diverse dev threads live through POST /process logic for live demo."""
+async def seed_demo(x_session_id: Optional[str] = Header(None)):
+    """Process 4 diverse dev threads live through POST /process logic for this session."""
     if not DEV_THREADS_DIR.exists():
         return {"ok": False, "reason": "dev threads folder not mounted"}
     sample_names = ["D001.json", "D002.json", "D004.json", "D006.json"]
+    store = _get_store(x_session_id)
     tools = MockToolsClient()
     processed: List[str] = []
-    for name in sample_names:
-        f = DEV_THREADS_DIR / name
-        if not f.exists():
-            continue
-        thread = json.loads(f.read_text(encoding="utf-8"))
-        t0 = time.perf_counter()
-        result = await process_thread(thread, tools)
-        tid = thread["thread_id"]
-        COCKPIT_STORE[tid] = {
-            "thread": thread,
-            "ticket": result["ticket"],
-            "meta": result["meta"],
-            "latency_ms": round((time.perf_counter() - t0) * 1000),
-            "advisor_state": {"resolved": False, "handed_over_to": None, "sales_forwarded": False, "notes": []},
-        }
-        processed.append(tid)
+    try:
+        for name in sample_names:
+            f = DEV_THREADS_DIR / name
+            if not f.exists():
+                continue
+            thread = json.loads(f.read_text(encoding="utf-8"))
+            t0 = time.perf_counter()
+            result = await process_thread(thread, tools)
+            tid = thread["thread_id"]
+            store[tid] = {
+                "thread": thread,
+                "ticket": result["ticket"],
+                "meta": result["meta"],
+                "latency_ms": round((time.perf_counter() - t0) * 1000),
+                "advisor_state": {"resolved": False, "handed_over_to": None, "sales_forwarded": False, "notes": []},
+            }
+            processed.append(tid)
+    finally:
+        await tools.aclose()
     return {"ok": True, "processed": processed}

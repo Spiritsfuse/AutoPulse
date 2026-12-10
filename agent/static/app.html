@@ -108,6 +108,7 @@
     <span class="sys-pill" id="m-sys">AI Calls: 0</span>
     <span class="kb-hint" style="font-size:0.76rem;color:#94a3b8;">Keys: ↑ / ↓</span>
     <button class="refresh-btn" onclick="loadTickets(this)">↻ Refresh</button>
+    <button class="refresh-btn" onclick="resetDemo(this)" title="Reset only your browser's demo chats">Reset Demo</button>
     <button class="sim-btn" onclick="openModal()">Demo / Test Chat</button>
   </div>
 </div>
@@ -160,6 +161,17 @@ let cachedSlots = {};
 let selectedSlot = null;
 let draftNotes = {};
 let actionBusy = false;
+
+function getSessionId() {
+  let sid = localStorage.getItem('autopulse_sid');
+  if (!sid) { sid = 's_' + Math.random().toString(36).slice(2, 10); localStorage.setItem('autopulse_sid', sid); }
+  return sid;
+}
+
+function apiFetch(url, opts = {}) {
+  const headers = Object.assign({ 'X-Session-Id': getSessionId() }, opts.headers || {});
+  return fetch(url, Object.assign({}, opts, { headers }));
+}
 
 function cleanWord(s) {
   return (s || '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
@@ -263,7 +275,7 @@ function filteredItems() {
 async function loadTickets(btn) {
   if (btn) { btn.textContent = 'Refreshing...'; btn.disabled = true; }
   try {
-    const res = await fetch('/api/tickets');
+    const res = await apiFetch('/api/tickets');
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     items = data.items || [];
@@ -514,8 +526,11 @@ function renderDetails() {
       </select>
       <input type="text" id="ho-note" value="${(saved.note || '').replace(/"/g, '&quot;')}" placeholder="Note (e.g. Ringing, call back at 4 PM)">
       <div class="btn-row">
-        <button class="btn btn-soft" onclick="doHandover('${t.thread_id}', false, this)">Save Note Only</button>
-        <button class="btn ${t.escalation.escalate?'btn-red':'btn-green'}" onclick="doHandover('${t.thread_id}', true, this)">${st.resolved ? '✓ Update & Keep Done' : 'Mark Done'}</button>
+        ${st.resolved
+          ? `<button class="btn btn-soft" onclick="doHandover('${t.thread_id}', true, this)">Save Note</button>
+             <button class="btn btn-blue" onclick="doHandover('${t.thread_id}', false, this)">Reopen Ticket</button>`
+          : `<button class="btn btn-soft" onclick="doHandover('${t.thread_id}', false, this)">Save Note Only</button>
+             <button class="btn ${t.escalation.escalate?'btn-red':'btn-green'}" onclick="doHandover('${t.thread_id}', true, this)">Mark Done</button>`}
       </div>
     </div>`;
 
@@ -572,7 +587,7 @@ async function sendReply(tid, btn) {
     payload.mark_resolved = true;
   }
   try {
-    const res = await fetch(`/api/tickets/${tid}/reply`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+    const res = await apiFetch(`/api/tickets/${tid}/reply`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
     const data = await res.json();
     if (!res.ok) { showToast(data.error || 'Could not update'); btn.textContent = oldTxt; return; }
     delete draftNotes[tid];
@@ -599,14 +614,15 @@ async function doHandover(tid, markResolved, btn) {
   const note = document.getElementById('ho-note').value.trim() || (markResolved ? 'Handled by advisor' : 'Follow-up logged');
   const old = btn.textContent; btn.textContent = 'Saving...'; btn.disabled = true;
   try {
-    const res = await fetch(`/api/tickets/${tid}/handover`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ target, note, mark_resolved: markResolved }) });
+    const res = await apiFetch(`/api/tickets/${tid}/handover`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ target, note, mark_resolved: markResolved }) });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     delete draftNotes[tid];
+    const wasDone = items.find(x => x.ticket.thread_id === tid)?.advisor_state?.resolved;
     if (markResolved && currentCat !== 'done') {
       const next = filteredItems().find(x => x.ticket.thread_id !== tid && getCategory(x) !== 'done');
       if (next) activeId = next.ticket.thread_id;
     }
-    showToast(markResolved ? '✓ Marked Done & moved to Done tab!' : '✓ Follow-up note saved!');
+    showToast(markResolved ? (wasDone ? '✓ Note added!' : '✓ Marked Done & moved to Done tab!') : (wasDone ? '✓ Ticket reopened!' : '✓ Follow-up note saved!'));
     await loadTickets();
   } catch (e) {
     showToast('Network error — note not saved.');
@@ -622,7 +638,7 @@ async function forwardSales(tid, btn) {
   actionBusy = true;
   btn.textContent = 'Sending...'; btn.disabled = true;
   try {
-    const res = await fetch(`/api/tickets/${tid}/forward-sales`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ note: 'Forwarded from Service Desk to Showroom Sales' }) });
+    const res = await apiFetch(`/api/tickets/${tid}/forward-sales`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ note: 'Forwarded from Service Desk to Showroom Sales' }) });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     showToast('✓ Lead sent to Sales Team!');
     await loadTickets();
@@ -658,7 +674,7 @@ async function runLiveSim() {
     messages: [{ id: 'm1', channel: 'whatsapp', sender: 'customer', phone: document.getElementById('sim-phone').value.trim(), ts: '2027-01-14T11:00:00+05:30', type: 'text', text: document.getElementById('sim-text').value.trim() }]
   };
   try {
-    const res = await fetch('/process', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(thread) });
+    const res = await apiFetch('/process', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(thread) });
     if (!res.ok) throw new Error('HTTP ' + res.status);
     closeModal();
     currentCat = 'all';
@@ -680,6 +696,28 @@ document.addEventListener('keydown', e => {
   if ((e.key === 'ArrowDown' || e.key === 'j') && idx < vis.length - 1) { selectById(vis[idx+1].ticket.thread_id); }
   if ((e.key === 'ArrowUp' || e.key === 'k') && idx > 0) { selectById(vis[idx-1].ticket.thread_id); }
 });
+
+async function resetDemo(btn) {
+  if (actionBusy) return;
+  actionBusy = true;
+  if (btn) { btn.textContent = 'Resetting...'; btn.disabled = true; }
+  try {
+    const res = await apiFetch('/api/demo/reset', { method: 'POST' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    draftNotes = {};
+    cachedSlots = {};
+    selectedSlot = null;
+    currentCat = 'all';
+    activeId = null;
+    showToast('✓ Your demo workspace has been reset!');
+    await loadTickets();
+  } catch (e) {
+    showToast('Could not reset demo — please retry.');
+  } finally {
+    actionBusy = false;
+    if (btn) { btn.textContent = 'Reset Demo'; btn.disabled = false; }
+  }
+}
 
 loadTickets();
 </script>
