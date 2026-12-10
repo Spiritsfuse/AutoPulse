@@ -208,8 +208,8 @@ async def _process_thread_inner(thread: Dict[str, Any], tools: MockToolsClient) 
     veh_model = ext.get("vehicle_model_hint")
     veh_reg = regs[0] if regs else norm_reg(ext.get("reg_number_hint"))
     customer_id = customer.get("customer_id") if customer else None
+    matched_v = None
     if customer and customer.get("vehicles"):
-        matched_v = None
         if veh_reg:
             for v in customer["vehicles"]:
                 if norm_reg(v.get("reg_number")) == veh_reg:
@@ -222,7 +222,9 @@ async def _process_thread_inner(thread: Dict[str, Any], tools: MockToolsClient) 
                 if hint_low in m_low or any(w in m_low for w in hint_low.split() if len(w) >= 3):
                     matched_v = v
                     break
-        if not matched_v and len(customer["vehicles"]) == 1:
+        # Only fall back to the record's single car when the customer named no car at all.
+        # If they named one that is not on file (e.g. "Creta"), the message wins over the record.
+        if not matched_v and len(customer["vehicles"]) == 1 and not veh_reg and not veh_model:
             matched_v = customer["vehicles"][0]
         if matched_v:
             veh_model = matched_v.get("model") or veh_model
@@ -323,9 +325,10 @@ async def _process_thread_inner(thread: Dict[str, Any], tools: MockToolsClient) 
     pending_inr = customer.get("pending_payment_inr") if customer else None
     ins_expiry = None
     if customer and customer.get("vehicles"):
-        v_ref = matched_v if 'matched_v' in locals() and matched_v else customer["vehicles"][0]
-        ins_expiry = v_ref.get("insurance_expiry")
-        for v in customer["vehicles"]:
+        v_ref = matched_v or customer["vehicles"][0]
+        ins_expiry = v_ref.get("insurance_expiry") if matched_v or not (veh_reg or veh_model) else None
+        cand = ([matched_v] if matched_v else []) + customer["vehicles"]
+        for v in cand:
             if v.get("open_job"):
                 open_job = v["open_job"]
                 break
