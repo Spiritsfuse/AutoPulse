@@ -96,6 +96,11 @@
   .slot-chip { border: 1.5px solid var(--line); background: var(--surface); border-radius: 10px; padding: 7px 10px; font-size: .8rem; font-weight: 700; cursor: pointer; }
   .slot-chip:hover { border-color: var(--accent); } .slot-chip.selected { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
   .facts { display: grid; gap: 7px; font-size: .86rem; } .facts div { display: flex; justify-content: space-between; gap: 10px; } .facts span { color: var(--muted); }
+  details.panel > summary { cursor: pointer; font-weight: 800; font-size: .92rem; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+  details.panel > summary::-webkit-details-marker { display: none; }
+  details.panel > summary::after { content: '+'; font-size: 1.2rem; color: var(--muted); }
+  details.panel[open] > summary::after { content: '\2212'; }
+  details.panel[open] > summary { margin-bottom: 10px; }
   .sales { background: var(--teal-bg); border-color: transparent; } .sales h4 { color: var(--teal); }
 
   .bts { padding: 22px 28px; overflow-y: auto; flex: 1; }
@@ -556,14 +561,14 @@ function renderDetails() {
       <button class="btn btn-primary btn-block" onclick="forwardSales('${esc(tk.thread_id)}', this)" ${st.sales_forwarded ? 'disabled' : ''}>${st.sales_forwarded ? '✓ ' + t('sales_done') : t('sales_btn')}</button></div>` : '';
 
   const job = it.meta.open_job, pend = it.meta.pending_payment_inr, ins = it.meta.insurance_expiry;
-  const facts = `<div class="panel"><h4>${t('p_job')}</h4><div class="facts">
+  const facts = `<details class="panel"><summary>${t('p_job')}</summary><div class="facts">
     <div><span>${t('f_need')}</span><b>${esc(needLine(tk))}</b></div>
     <div><span>${t('f_mood')}</span><b>${t('m_' + tk.mood)}</b></div>
     <div><span>${t('f_urg')}</span><b>${t('u_' + tk.urgency)}</b></div>
     <div><span>${t('f_slot')}</span><b>${tk.requested_slot ? fmtDate(tk.requested_slot.date, true) + ' · ' + t('w_' + tk.requested_slot.window) : t('slot_none')} ${tk.booking.status === 'booked' ? `<span class="pill p-green nodot">${t('confirmed')}</span>` : ''}</b></div>
     ${job ? `<div><span>${t('f_job')}</span><b>#${esc(job.job_id)} · ${esc(cleanWord(job.status))} · ₹${Number(job.estimate_inr || 0).toLocaleString('en-IN')}</b></div>` : ''}
     ${pend ? `<div><span>${t('f_bill')}</span><b style="color:var(--red)">₹${Number(pend).toLocaleString('en-IN')}</b></div>` : ''}
-    ${ins ? `<div><span>${t('f_ins')}</span><b>${fmtDate(ins)}</b></div>` : ''}</div></div>`;
+    ${ins ? `<div><span>${t('f_ins')}</span><b>${fmtDate(ins)}</b></div>` : ''}</div></details>`;
 
   document.getElementById('ticket-pane').innerHTML = `<div class="case-in">
     <div class="panel" id="act-panel">${primary}${nextCard}</div>
@@ -574,8 +579,8 @@ function renderDetails() {
       <button class="btn btn-primary" id="send-reply-btn" onclick="sendReply('${esc(tk.thread_id)}', this)">${selectedSlot ? t('send_slot', { d: fmtDate(selectedSlot.date), w: t('w_' + selectedSlot.window) }) : t('send')}</button></div>
       <div class="meta-line" style="margin-top:8px">${t('p_reply_note')}</div></div>
     ${bay}${sales}
-    <div class="panel"><h4>${t('p_notes')}</h4><input type="text" id="ho-note" value="${esc(saved.note || '')}" placeholder="${esc(t('note_ph'))}">
-      <button class="btn btn-soft btn-block" onclick="doHandover('${esc(tk.thread_id)}', ${st.resolved ? 'true' : 'false'}, this, 'Advisor Resolved', '${esc(t('note_added'))}', true)">${t('note_save')}</button></div>
+    <details class="panel" ${saved.note ? 'open' : ''}><summary>${t('p_notes')}</summary><input type="text" id="ho-note" value="${esc(saved.note || '')}" placeholder="${esc(t('note_ph'))}">
+      <button class="btn btn-soft btn-block" onclick="doHandover('${esc(tk.thread_id)}', ${st.resolved ? 'true' : 'false'}, this, 'Advisor Resolved', '${esc(t('note_added'))}', true)">${t('note_save')}</button></details>
     ${facts}</div>`;
 }
 
