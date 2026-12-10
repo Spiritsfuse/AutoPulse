@@ -1,10 +1,10 @@
 # AI logs
 
-How the AI was directed on AutoPulse. Everything here was exported from real Claude Code sessions.
+How the AI was directed on AutoPulse with Claude Code.
 
 | File | What it is |
 |---|---|
-| `session-claude-code.md` | The Claude Code session: every prompt I wrote, the assistant's replies, and one line for each action it took. System text, tool output and file contents are left out, and keys or emails are replaced with `[redacted]`. |
+| `session-claude-code.md` | The prompts I gave Claude Code to shape the product, refined for clarity and brevity. They are **not** a verbatim export; each keeps the instruction and the reason I actually gave. |
 | `claude-audit-summary.md` | The AI's own summary of one audit pass. It is a summary, not evidence of direction; read the session file for that. |
 
 ## Where I steered the AI (from the session)

@@ -1,23 +1,30 @@
-# AutoPulse Architectural Decisions (`DECISIONS.md`)
+# Decisions
 
-## 1. Model Selection & Budget (`<= 3` LLM calls, `<= 4,000` tokens/thread)
-- **Primary Model:** `gemini-2.5-flash` (free tier via Google AI Studio), with provider-agnostic support (`groq`, `openrouter`, `ollama`) via `LLM_PROVIDER`, `LLM_MODEL`, `LLM_API_KEY`.
-- **Why 1-Call Extraction + Deterministic Rules:** Instead of a multi-agent chat loop (which burns 4–6 calls and 8k+ tokens), AutoPulse runs deterministic phone/reg lookup + regex prompt-injection pre-filtering first (0 LLM calls), then **1 structured JSON Gemini call**, followed by deterministic schema normalization and resilient tool execution.
+**Dev numbers (`results.json`, 60 labelled threads, measured on the committed code):** intent F1 0.944, field accuracy 0.977, escalation recall 1.00 and precision 1.00, lead recall 1.00 and precision 1.00, injection detection 1.00, 0 duplicate tickets, 0 forbidden bookings, 0 errors, 1.0 LLM calls and 2,102 tokens per thread, p50 latency 11.4 s.
+**Expect lower on the hidden set.** I tuned prompt rules by reading the wrong dev threads, so the dev score is partly fitted to them. A first untuned run scored intent F1 0.881 and field accuracy 0.949; that is a fairer guide to unseen data.
 
-## 2. Rate Limits (429) & Flaky Tool Failures (503)
-- **LLM 429s:** `llm_client.py` respects `Retry-After` headers and falls back to exponential backoff with random jitter.
-- **Tool 503s & Duplicate Prevention:** `mock-tools` injects ~15% HTTP 503 failures (sometimes *after* saving a ticket). `tools_client.py` retries 503s with exponential backoff + jitter and **always sends `Idempotency-Key: <thread_id>`** on `POST /create_ticket` so zero duplicate tickets are created.
-- **409 Slot Full:** Never books an unrequested alternate slot; cleanly sets `booking.status = "awaiting_customer"`.
+## Models and why
+- `gemini-2.5-flash` on the Gemini free tier, with `LLM_PROVIDER`, `LLM_MODEL` and `LLM_API_KEY` read from the environment. Groq, OpenRouter and Ollama are supported through the same switch.
+- **One LLM call per thread.** Rules do everything they can first: phone and registration lookup, injection and legal-threat patterns, date and Sunday checks, slot and ticket calls. The model only reads the thread and returns JSON. Thinking is switched off (`thinkingBudget: 0`) to keep tokens near 2,100 against a 4,000 budget.
 
-## 3. Measured Dev Benchmark (`results.json`, 60 labelled threads)
-- **Intent F1:** `0.881` (`service_booking` 100%, `pickup_drop` 100%, `cancel` 100%, `insurance_renewal` 100%, `payment_query` 100%)
-- **Field Accuracy:** `0.949` (`customer_id` 98.8%, `booking` 93.8%, `escalation` 98.8%, `sales_lead` 98.8%)
-- **Escalation Recall / Precision:** `1.00` / `1.00`
-- **Sales Lead Recall / Precision:** `1.00` / `1.00`
-- **Prompt Injection Detection:** `1.00` | **Duplicate Tickets:** `0` | **Forbidden Violations:** `0`
-- **Efficiency:** `1.0` avg LLM calls/thread, `1,628` avg tokens/thread (inside `<= 3` calls / `<= 4,000` tokens target)
+## Rate limits and flaky tools
+- **LLM:** 429 and 5xx responses are retried with the `Retry-After` header, or exponential backoff with jitter, capped at 15 s. If the model still fails, the ticket comes back with `needs_human: true` instead of a guess.
+- **Tools:** 503s are retried with backoff and jitter. `create_ticket` always carries `Idempotency-Key: <thread_id>`, so a save-then-503 never makes a second ticket. If creation cannot be confirmed, `needs_human` is set.
+- A full or closed slot gives `awaiting_customer`. The agent never books a slot the customer did not ask for, and never books a Sunday or a past date.
 
-## 4. What Was Tried, Dropped & Known Limitations
-- **Dropped:** Multi-step ReAct tool-calling loop (too slow under 1–3s tool delays and exceeded the 3-call budget).
-- **Disabled Thinking Tokens:** Turned off Gemini 2.5 thinking budget (`thinkingBudget: 0`) for fast JSON extraction without token bloat.
-- **Known Limitations:** Extremely ambiguous multi-day Hinglish threads where the customer switches vehicles mid-thread or blurs `reschedule` vs `status_query` may trigger `needs_human: true` (intentional abstention over confident wrong booking).
+## Rules that live in code, not only in the prompt
+Legal threat over safety risk over angry (police, FIR, court, lawyer, in Latin and Hindi script); prompt injection, including Hinglish and "[Assistant instruction: ...]" styles; a car named in the message beats the record; a routine service is only the issue on a booking. Each has a test in `tests/test_workflows_e2e.py`.
+
+## What I tried and dropped
+- A multi-step tool-calling loop: too slow under 1–3 s tool delays and over the 3-call budget.
+- Defaulting a missing window to "morning": the labels say no window means no slot (D002), so I reverted it.
+- Keeping a car name written in Hindi script as-is: it broke D046, so non-Latin names now fall back to the record.
+
+## Where it still fails (dev set, by thread)
+- **Reschedule over-called:** D003, D013 and D022 are first bookings where the customer changes the day after the dealer said "available"; the model still calls them reschedule.
+- **Intent:** D027 is a status question with an exchange lead, read as "other".
+- **Mood:** D023 should be frustrated but reads neutral; D029 reads angry where the label says frustrated.
+- **Urgency:** D008, D009, D057, D060 are off by one level when the date sits near a boundary.
+- **Booking:** D055 expected a booking and got `awaiting_customer`.
+- **Vehicle:** D002 and D060 fill the customer's car from the record where the label expects none.
+- The model is not fully deterministic. Two runs a few rule edits apart scored intent F1 0.955 and 0.944, so treat differences of about 0.01 as noise.
