@@ -224,7 +224,10 @@ async def _process_thread_inner(thread: Dict[str, Any], tools: MockToolsClient) 
                     break
         # Only fall back to the record's single car when the customer named no car at all.
         # If they named one that is not on file (e.g. "Creta"), the message wins over the record.
-        if not matched_v and len(customer["vehicles"]) == 1 and not veh_reg and not veh_model:
+        # A car name written in Hindi script (e.g. a Devanagari "Glanza") cannot be compared with the
+        # record, so it counts as "not named" and the record's single car is used.
+        named_latin = bool(veh_model) and str(veh_model).isascii()
+        if not matched_v and len(customer["vehicles"]) == 1 and not veh_reg and not named_latin:
             matched_v = customer["vehicles"][0]
         if matched_v:
             veh_model = matched_v.get("model") or veh_model

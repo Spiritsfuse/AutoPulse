@@ -246,3 +246,19 @@ def test_car_named_in_message_beats_customer_record():
     assert asyncio.run(run("Hyundai Creta"))["model"] == "Hyundai Creta"        # message wins
     assert asyncio.run(run("Dzire"))["model"] == "Maruti Dzire"                  # matches record
     assert asyncio.run(run(None))["reg_number"] == "KA51JX1253"                  # nothing named: use record
+
+
+def test_hindi_script_car_name_falls_back_to_record_car():
+    import asyncio
+    import pipeline
+
+    class T(type(_fake_tools())):
+        async def customer_lookup(self, **k):
+            return {"customer_id": "C1", "name": "S", "phones": ["+911"], "vehicles": [{"model": "Toyota Glanza", "reg_number": "KA05YC7343"}]}
+
+    thread = {"thread_id": "CAR2", "now": "2027-01-14T11:00:00+05:30", "dealership": "X",
+              "messages": [{"id": "m1", "channel": "whatsapp", "sender": "customer", "phone": "+911", "ts": "2027-01-14T11:00:00+05:30", "type": "text", "text": "ग्लैंज़ा की सर्विस"}]}
+    e = _ext("2027-01-16"); e["vehicle_model_hint"] = "ग्लैंज़ा"
+    with patch("pipeline.call_llm_json", new=AsyncMock(return_value=(e, {"llm_calls": 1, "prompt_tokens": 1, "completion_tokens": 1}))):
+        v = asyncio.run(pipeline.process_thread(thread, T()))["ticket"]["vehicle"]
+    assert v == {"model": "Toyota Glanza", "reg_number": "KA05YC7343"}
