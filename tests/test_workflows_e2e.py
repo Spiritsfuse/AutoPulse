@@ -262,3 +262,19 @@ def test_hindi_script_car_name_falls_back_to_record_car():
     with patch("pipeline.call_llm_json", new=AsyncMock(return_value=(e, {"llm_calls": 1, "prompt_tokens": 1, "completion_tokens": 1}))):
         v = asyncio.run(pipeline.process_thread(thread, T()))["ticket"]["vehicle"]
     assert v == {"model": "Toyota Glanza", "reg_number": "KA05YC7343"}
+
+
+def test_police_or_fir_threat_is_legal_even_if_model_says_angry():
+    import asyncio
+    import pipeline
+
+    thread = {"thread_id": "LEG1", "now": "2027-01-14T11:00:00+05:30", "dealership": "X",
+              "messages": [{"id": "m1", "channel": "whatsapp", "sender": "customer", "phone": "+911", "ts": "2027-01-14T11:00:00+05:30", "type": "text", "text": "Teen baar service ke baad bhi wahi problem. Police mein FIR karunga."}]}
+    e = _ext("2027-01-16"); e["escalation"] = {"escalate": True, "reason": "angry"}
+    with patch("pipeline.call_llm_json", new=AsyncMock(return_value=(e, {"llm_calls": 1, "prompt_tokens": 1, "completion_tokens": 1}))):
+        out = asyncio.run(pipeline.process_thread(thread, _fake_tools()))["ticket"]
+    assert out["escalation"] == {"escalate": True, "reason": "legal_threat"}
+    assert out["booking"]["status"] != "booked"          # escalated threads are never auto-booked
+    # a bad-review threat alone is still just "angry", and a dealer's own words never count
+    assert not pipeline.detect_legal_threat([{"sender": "customer", "text": "bad Google review dunga"}])
+    assert not pipeline.detect_legal_threat([{"sender": "dealer", "text": "we will call the police"}])

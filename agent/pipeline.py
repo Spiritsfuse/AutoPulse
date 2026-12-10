@@ -103,6 +103,16 @@ def extract_phones_and_regs(messages: List[Dict[str, Any]]) -> tuple[list[str], 
     return phones, regs
 
 
+LEGAL_RE = re.compile(
+    r"(\bFIR\b|\bpolice\b|\bconsumer\s+(court|forum|commission)\b|\blegal\s+(notice|action)\b|\b(lawyer|advocate|vakeel)\b|\bcourt\b"
+    r"|\u090f\u092b\u0906\u0908\u0906\u0930|\u092a\u0941\u0932\u093f\u0938|\u0915\u094b\u0930\u094d\u091f|\u0935\u0915\u0940\u0932)", re.I)
+
+
+def detect_legal_threat(messages) -> bool:
+    """Customer words that name a legal route (FIR, police, court, lawyer, notice). Only the customer's text counts."""
+    return any(m.get("sender") == "customer" and LEGAL_RE.search(m.get("text") or "") for m in messages)
+
+
 async def process_thread(thread: Dict[str, Any], tools: MockToolsClient) -> Dict[str, Any]:
     try:
         return await _process_thread_inner(thread, tools)
@@ -190,6 +200,9 @@ async def _process_thread_inner(thread: Dict[str, Any], tools: MockToolsClient) 
     escalate = bool(esc_raw.get("escalate", False)) or esc_reason != "none"
     if escalate and esc_reason == "none":
         esc_reason = "angry"
+    # Priority is legal_threat > safety_risk > angry. Do not leave it to the model alone.
+    if detect_legal_threat(messages) and esc_reason != "legal_threat":
+        esc_reason, escalate = "legal_threat", True
     if escalate:
         urgency = "high"
 
