@@ -108,3 +108,118 @@ def test_session_isolation_reopen_and_reset_demo():
     a_item = next(x for x in items_a_after if x["ticket"]["thread_id"] == tid)
     assert a_item["advisor_state"]["resolved"] is False
     assert a_item["advisor_state"]["notes"] == []
+
+
+# ---------------- Final adversarial audit regressions ----------------
+def test_reset_demo_keeps_session_store_bounded():
+    for i in range(main.MAX_SESSIONS + 15):
+        assert client.post("/api/demo/reset", headers={"X-Session-Id": f"flood_{i}"}).status_code == 200
+    assert len(main.SESSIONS) <= main.MAX_SESSIONS
+
+
+def test_missing_blank_and_long_session_ids_do_not_crash():
+    assert client.get("/api/tickets").status_code == 200
+    assert client.get("/api/tickets", headers={"X-Session-Id": "   "}).status_code == 200
+    assert client.get("/api/tickets", headers={"X-Session-Id": "x" * 500}).status_code == 200
+    assert client.post("/api/tickets/NOPE/reply", json={"message": "hi"}).status_code == 404
+
+
+def test_dealer_reply_stays_in_thread_timeline_and_tolerates_odd_input():
+    h = {"X-Session-Id": "audit_ts"}
+    item = client.get("/api/tickets", headers=h).json()["items"][0]
+    tid, last_ts = item["ticket"]["thread_id"], item["thread"]["messages"][-1]["ts"]
+    r = client.post(f"/api/tickets/{tid}/reply", json={"message": 12345}, headers=h)
+    assert r.status_code == 200
+    new = r.json()["item"]["thread"]["messages"][-1]
+    assert new["sender"] == "dealer" and new["ts"] > last_ts[:19]  # 2027 timeline, not today's real clock
+
+
+def test_unknown_or_sunday_slot_gives_friendly_conflict_not_busy_error():
+    h = {"X-Session-Id": "audit_slot"}
+    tid = client.get("/api/tickets", headers=h).json()["items"][0]["ticket"]["thread_id"]
+    with patch("main.MockToolsClient.create_ticket", new=AsyncMock(return_value={"status": 404, "data": {"error": "unknown_slot"}})):
+        r = client.post(f"/api/tickets/{tid}/reply", json={"message": "x", "slot_id": "S_SUNDAY"}, headers=h)
+    assert r.status_code == 409 and "not open" in r.json()["error"]
+
+
+def test_seed_summaries_use_plain_intent_labels():
+    for it in main.BASE_SEED.values():
+        head = it["meta"]["summary"].split(" (")[0]
+        assert head in main.INTENT_LABELS.values(), head
+
+
+def test_cockpit_html_has_no_jargon_and_escapes_customer_text():
+    html = client.get("/app").text
+    assert "Avg AI Calls" not in html
+    assert "Mood: ${t.mood}" not in html and "Urgency: ${t.urgency}" not in html  # raw enums
+    assert "function esc(" in html
+    assert "${esc(lastMsg.text" in html  # customer text in queue is escaped
+    assert "ticket'" in html or "get('ticket')" in html  # deep link from landing
+    assert "@media (max-width: 980px)" in html
+    assert "/?ticket=" not in html
+    assert "?ticket=" in client.get("/").text  # landing links straight to the new ticket
+
+
+def _fake_tools(created_status=201):
+    class T:
+        called = []
+
+        async def customer_lookup(self, **k):
+            return None
+
+        async def slot_availability(self, d, w=None):
+            T.called.append(d)
+            return {"ok": True, "data": {"available": True, "slot_id": "S1"}}
+
+        async def create_ticket(self, body, idempotency_key):
+            return {"status": created_status, "data": {"ticket_id": "T1"} if created_status == 201 else {}}
+
+        async def aclose(self):
+            pass
+
+    return T()
+
+
+def _ext(date):
+    return {"intent": "service_booking", "issue_category": "periodic_service", "urgency": "low", "mood": "neutral",
+            "requested_slot": {"date": date, "window": "morning"}, "escalation": {"escalate": False, "reason": "none"},
+            "sales_lead": {"is_lead": False, "interest": "none", "evidence": []}, "injection_detected": False,
+            "confidence": 0.9, "summary": "s", "key_phrases": []}
+
+
+def test_pipeline_never_books_past_date_and_flags_unconfirmed_ticket():
+    import asyncio
+    import pipeline
+
+    thread = {"thread_id": "AUD1", "now": "2027-01-14T11:00:00+05:30", "dealership": "X",
+              "messages": [{"id": "m1", "channel": "whatsapp", "sender": "customer", "phone": "+911", "ts": "2027-01-14T11:00:00+05:30", "type": "text", "text": "service"}]}
+    tools = _fake_tools()
+    with patch("pipeline.call_llm_json", new=AsyncMock(return_value=(_ext("2027-01-10"), {"llm_calls": 1, "prompt_tokens": 1, "completion_tokens": 1}))):
+        out = asyncio.run(pipeline.process_thread(thread, tools))["ticket"]
+    assert out["booking"]["status"] == "awaiting_customer" and out["booking"]["slot_id"] is None
+    assert "2027-01-10" not in type(tools).called
+
+    with patch("pipeline.call_llm_json", new=AsyncMock(return_value=(_ext("2027-01-16"), {"llm_calls": 1, "prompt_tokens": 1, "completion_tokens": 1}))):
+        ok = asyncio.run(pipeline.process_thread(thread, _fake_tools(201)))["ticket"]
+        bad = asyncio.run(pipeline.process_thread(thread, _fake_tools(503)))["ticket"]
+    assert ok["booking"]["status"] == "booked" and ok["needs_human"] is False
+    assert bad["needs_human"] is True
+
+
+def test_visible_text_has_no_developer_jargon():
+    banned = ["AI Calls", "AI:", "Idempotent", "Cockpit", "Render", "LLM", "tokens", "network failures"]
+    for path in ("/", "/app"):
+        page = client.get(path).text
+        for word in banned:
+            assert word not in page, f"{word!r} leaked on {path}"
+    assert 'id="m-sys"' not in client.get("/app").text
+
+
+def test_green_theme_and_guided_tour_present():
+    app_html, land = client.get("/app").text, client.get("/").text
+    for fn in ("startTour", "endTour", "tourGo", "showTourStep"):
+        assert f"function {fn}(" in app_html
+    assert "Take a tour" in app_html and "tour=1" in land
+    assert "#2563eb" not in app_html and "#0f294a" not in app_html  # old navy/blue theme gone
+    assert "#0e3b2c" in app_html and "--forest" in land
+    assert "Read this message" in land and "Step " in app_html

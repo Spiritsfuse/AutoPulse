@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AutoPulse - Service Advisor Desk</title>
 <style>
-  :root { --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #cbd5e1; --blue: #2563eb; --red: #dc2626; --amber: #d97706; --green: #16a34a; --slate: #475569; }
+  :root { --bg: #f3f7f3; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #cbd5e1; --blue: #17874a; --red: #dc2626; --amber: #d97706; --green: #16a34a; --slate: #475569; }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); }
-  .topbar { background: #0f294a; color: #fff; padding: 10px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid #1e3a5f; }
+  .topbar { background: #0e3b2c; color: #fff; padding: 10px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid #1a5640; }
   .topbar-left { display: flex; align-items: center; gap: 12px; }
   .topbar h1 { margin: 0; font-size: 1.06rem; }
   .home-link { color: #cbd5e1; text-decoration: none; font-size: 0.82rem; border: 1px solid #334155; padding: 5px 10px; border-radius: 6px; }
@@ -21,22 +21,23 @@
   .sim-btn { background: #1e293b; color: #fdba74; border: 1px solid rgba(249,115,22,0.5); padding: 6px 12px; border-radius: 7px; font-weight: 600; cursor: pointer; font-size: 0.8rem; }
   .sim-btn:hover { background: rgba(249,115,22,0.16); }
   .layout { display: grid; grid-template-columns: 330px 1fr 380px; height: calc(100vh - 52px); }
-  .col { overflow-y: auto; padding: 12px; border-right: 1px solid var(--border); }
+  .col { overflow-y: auto; overflow-x: hidden; min-width: 0; padding: 12px; border-right: 1px solid var(--border); }
+  .back-list { display: none; }
   .col:last-child { border-right: none; background: #fff; }
-  input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(37,99,235,0.25); }
+  input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(23,135,74,0.25); }
   /* Search & Category Tabs */
   .search-box { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.88rem; margin-bottom: 8px; background: #fff; }
   .cat-tabs { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
   .cat-tab { background: #e2e8f0; color: var(--slate); border: none; border-radius: 999px; padding: 5px 10px; font-size: 0.76rem; font-weight: 700; cursor: pointer; }
-  .cat-tab.active { background: #0f172a; color: #fff; }
+  .cat-tab.active { background: #0e3b2c; color: #fff; }
   .cat-tab.urgent.active { background: var(--red); }
   .cat-tab.waiting.active { background: var(--amber); }
   .cat-tab.booked.active { background: var(--green); }
-  .cat-tab.leads.active { background: var(--blue); }
+  .cat-tab.leads.active { background: #0b6b62; }
   /* Queue Cards (No 1px shift on active!) */
   .q-item { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; transition: background 0.12s, border-color 0.12s; }
   .q-item:hover { border-color: #94a3b8; }
-  .q-item.active { border-color: var(--blue); background: #eff6ff; box-shadow: inset 4px 0 0 var(--blue), 0 1px 4px rgba(37,99,235,0.12); }
+  .q-item.active { border-color: var(--blue); background: #e7f5ec; box-shadow: inset 4px 0 0 var(--blue), 0 1px 4px rgba(23,135,74,0.12); }
   .q-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; }
   .q-time { font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
   .q-snip { font-size: 0.79rem; color: #475569; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -44,7 +45,7 @@
   .t-red { background: #fee2e2; color: var(--red); }
   .t-amber { background: #fef3c7; color: #b45309; }
   .t-green { background: #dcfce7; color: var(--green); }
-  .t-blue { background: #dbeafe; color: var(--blue); }
+  .t-blue { background: #cdeee9; color: #0b6b62; }
   .t-gray { background: #e2e8f0; color: var(--slate); }
   /* Chat Column */
   .chat-header { position: sticky; top: -12px; background: rgba(241,245,249,0.95); backdrop-filter: blur(4px); padding: 8px 0 8px; margin-bottom: 8px; border-bottom: 1px solid #cbd5e1; display: flex; justify-content: space-between; align-items: center; z-index: 5; }
@@ -56,7 +57,7 @@
   .chat-box { display: flex; flex-direction: column; gap: 9px; }
   .msg { max-width: 84%; padding: 9px 13px; border-radius: 12px; font-size: 0.9rem; line-height: 1.45; }
   .msg.customer { background: #fff; border: 1px solid var(--border); align-self: flex-start; }
-  .msg.dealer { background: #dcfce7; align-self: flex-end; border: 1px solid #bbf7d0; }
+  .msg.dealer { background: #dcf8c6; align-self: flex-end; border: 1px solid #bbf7d0; }
   .msg-meta { font-size: 0.72rem; color: var(--muted); margin-bottom: 3px; display: flex; justify-content: space-between; gap: 10px; }
   mark { background: #fef08a; padding: 1px 3px; border-radius: 3px; font-weight: 600; }
   .log-box { margin-top: 14px; background: #fff; border: 1px dashed var(--border); border-radius: 8px; padding: 10px 12px; font-size: 0.83rem; }
@@ -70,12 +71,12 @@
   .box-panel h4 { margin: 0 0 8px; font-size: 0.87rem; }
   .slot-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
   .slot-chip { background: #fff; border: 1px solid var(--border); border-radius: 7px; padding: 5px 9px; font-size: 0.77rem; font-weight: 600; cursor: pointer; }
-  .slot-chip.selected { background: #dbeafe; border-color: var(--blue); color: var(--blue); }
+  .slot-chip.selected { background: #d4f0de; border-color: var(--blue); color: var(--blue); }
   textarea, select, input[type=text], input[type=date] { width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 7px; font-family: inherit; font-size: 0.85rem; margin-bottom: 8px; background: #fff; }
   .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
   .btn { width: 100%; padding: 9px 11px; border: none; border-radius: 8px; font-size: 0.87rem; font-weight: 700; cursor: pointer; color: #fff; display: block; text-align: center; text-decoration: none; }
   .btn:disabled { opacity: 0.65; cursor: not-allowed; }
-  .btn-red { background: var(--red); } .btn-blue { background: var(--blue); } .btn-green { background: var(--green); } .btn-dark { background: #0f172a; } .btn-soft { background: #e2e8f0; color: #0f172a; }
+  .btn-red { background: var(--red); } .btn-blue { background: var(--blue); } .btn-green { background: var(--green); } .btn-dark { background: #0e3b2c; } .btn-soft { background: #e2e8f0; color: #0f172a; }
   .empty-card { background: #fff; border: 1px dashed var(--border); border-radius: 12px; padding: 28px 18px; text-align: center; color: var(--muted); margin-top: 24px; }
   .skel { height: 68px; background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%); background-size: 200% 100%; animation: sh 1.2s infinite; border-radius: 10px; margin-bottom: 8px; }
   @keyframes sh { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
@@ -85,14 +86,44 @@
   .modal { background: #fff; border-radius: 12px; max-width: 540px; width: 100%; padding: 20px; box-shadow: 0 20px 50px rgba(15,23,42,0.35); max-height: 90vh; overflow-y: auto; }
   .close-x { border: none; background: #f1f5f9; width: 32px; height: 32px; border-radius: 8px; font-size: 1rem; cursor: pointer; font-weight: 700; }
   .preset-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-  .preset-btn { background: #eff6ff; color: var(--blue); border: 1px solid #bfdbfe; border-radius: 6px; padding: 5px 9px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+  .preset-btn { background: #e7f5ec; color: var(--blue); border: 1px solid #b9e3c6; border-radius: 6px; padding: 5px 9px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+  @media (max-width: 1500px) { .kb-hint { display: none; } }
   @media (max-width: 1200px) { .layout { grid-template-columns: 280px 1fr 330px; } }
   @media (max-width: 980px) {
-    .layout { grid-template-columns: 1fr; height: auto; }
-    .col { border-right: none; border-bottom: 1px solid var(--border); }
-    .col:first-child { max-height: 44vh; }
+    .layout { grid-template-columns: minmax(0, 1fr); height: auto; }
+    .col { border-right: none; border-bottom: 1px solid var(--border); overflow-y: visible; }
+    .col:first-child { max-height: 46vh; overflow-y: auto; }
     .kb-hint { display: none; }
+    .topbar { padding: 8px 12px; }
+    .topbar h1 { font-size: 0.98rem; }
+    .meters { width: 100%; gap: 6px; }
+    .meters .refresh-btn, .meters .sim-btn { padding: 8px 10px; }
+    .back-list { display: inline-block; background: #e2e8f0; border: none; border-radius: 8px; padding: 8px 12px; font-weight: 700; font-size: 0.82rem; margin-bottom: 8px; cursor: pointer; color: #0f172a; }
+    .chat-header { position: static; flex-wrap: wrap; gap: 6px; }
+    .msg { max-width: 94%; }
+    textarea, select, input[type=text], input[type=date], .search-box { font-size: 16px; }
+    .btn, .copy-btn, .slot-chip, .cat-tab { min-height: 42px; }
+    .cat-tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+    .cat-tab { white-space: nowrap; flex: 0 0 auto; }
+    .toast { left: 12px; right: 12px; bottom: 12px; text-align: center; }
   }
+  @media (max-width: 420px) { .btn-row { grid-template-columns: 1fr; } .home-link { padding: 5px 8px; } }
+
+  .tour-btn { background: #c8f169; color: #0e3b2c; border: none; padding: 7px 13px; border-radius: 7px; font-weight: 800; cursor: pointer; font-size: 0.8rem; }
+  .tour-btn:hover { background: #d6f78a; }
+  #tour-shade { position: fixed; inset: 0; z-index: 120; display: none; }
+  #tour-spot { position: fixed; z-index: 121; border-radius: 12px; border: 3px solid #c8f169; box-shadow: 0 0 0 9999px rgba(7, 32, 23, 0.68); pointer-events: none; transition: top .25s, left .25s, width .25s, height .25s; display: none; }
+  #tour-tip { position: fixed; z-index: 122; display: none; width: 340px; max-width: calc(100vw - 24px); background: #fff; border-radius: 14px; padding: 16px 18px 14px; box-shadow: 0 18px 50px rgba(0,0,0,.4); border-top: 5px solid #17874a; }
+  #tour-tip h4 { margin: 0 0 6px; font-size: 1.05rem; color: #0e3b2c; }
+  #tour-tip p { margin: 0 0 12px; font-size: 0.92rem; line-height: 1.5; color: #334155; }
+  #tour-tip .t-step { font-size: 0.76rem; color: #64748b; font-weight: 700; margin-bottom: 4px; }
+  #tour-tip .t-row { display: flex; align-items: center; gap: 8px; }
+  #tour-tip .t-skip { margin-right: auto; background: none; border: none; color: #64748b; font-weight: 700; cursor: pointer; font-size: 0.82rem; padding: 8px 0; }
+  #tour-tip .t-back { background: #e2e8f0; color: #0f172a; border: none; border-radius: 8px; padding: 9px 14px; font-weight: 700; cursor: pointer; }
+  #tour-tip .t-next { background: #17874a; color: #fff; border: none; border-radius: 8px; padding: 9px 18px; font-weight: 800; cursor: pointer; }
+  #tour-tip .t-next:hover { background: #11703d; }
+  @media (max-width: 700px) { #tour-tip { left: 12px !important; right: 12px; top: auto !important; bottom: 12px; width: auto; max-width: none; } }
+  @media (prefers-reduced-motion: reduce) { #tour-spot { transition: none; } }
 </style>
 </head>
 <body>
@@ -105,11 +136,11 @@
     <span class="kpi-pill">Open: <b id="m-open">0</b></span>
     <span class="kpi-pill">Urgent Calls: <b id="m-urgent">0</b></span>
     <span class="kpi-pill">Booked: <b id="m-booked">0</b></span>
-    <span class="sys-pill" id="m-sys">AI Calls: 0</span>
     <span class="kb-hint" style="font-size:0.76rem;color:#94a3b8;">Keys: ↑ / ↓</span>
     <button class="refresh-btn" onclick="loadTickets(this)">↻ Refresh</button>
     <button class="refresh-btn" onclick="resetDemo(this)" title="Reset only your browser's demo chats">Reset Demo</button>
     <button class="sim-btn" onclick="openModal()">Demo / Test Chat</button>
+    <button class="tour-btn" onclick="startTour(true)" title="Show what each part of this screen does">Take a tour</button>
   </div>
 </div>
 
@@ -133,10 +164,10 @@
 <div class="modal-bg" id="sim-modal" onclick="if(event.target===this)closeModal()">
   <div class="modal">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-      <h3 style="margin:0;">Demo: Simulate Customer WhatsApp</h3>
+      <h3 style="margin:0;">Demo: Try a Customer WhatsApp</h3>
       <button class="close-x" onclick="closeModal()" aria-label="Close">✕</button>
     </div>
-    <p style="font-size:0.84rem;color:var(--muted);margin-top:0;">Try a sample Hinglish message (tagged <b>[TEST]</b> so it stays distinct from real chats).</p>
+    <p style="font-size:0.84rem;color:var(--muted);margin-top:0;">Try a sample customer WhatsApp message (tagged <b>[TEST]</b> so it stays distinct from real chats).</p>
     <div class="preset-row">
       <button class="preset-btn" onclick="fillPreset('booking')">Service Booking</button>
       <button class="preset-btn" onclick="fillPreset('angry')">Angry Complaint</button>
@@ -147,10 +178,12 @@
     <input type="text" id="sim-phone" value="+918928043132">
     <label style="font-size:0.78rem;font-weight:700;">WhatsApp Message</label>
     <textarea id="sim-text" rows="3">Bhaiya meri Dzire ki service kal morning kar do, brakes thodi awaaz kar rahi hain.</textarea>
-    <button class="btn btn-blue" id="sim-submit" onclick="runLiveSim()">Send to AutoPulse AI</button>
+    <button class="btn btn-blue" id="sim-submit" onclick="runLiveSim()">Send to AutoPulse</button>
   </div>
 </div>
 
+<div id="tour-shade"></div><div id="tour-spot"></div>
+<div id="tour-tip" role="dialog" aria-live="polite" aria-label="Guided tour"></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -161,16 +194,28 @@ let cachedSlots = {};
 let selectedSlot = null;
 let draftNotes = {};
 let actionBusy = false;
+let bayDates = {};
 
+let memSid = null;
 function getSessionId() {
-  let sid = localStorage.getItem('autopulse_sid');
-  if (!sid) { sid = 's_' + Math.random().toString(36).slice(2, 10); localStorage.setItem('autopulse_sid', sid); }
-  return sid;
+  // Storage can be blocked (private mode / embedded view): fall back to a per-tab ID instead of breaking the page
+  try {
+    let sid = localStorage.getItem('autopulse_sid');
+    if (!sid) { sid = 's_' + Math.random().toString(36).slice(2, 10); localStorage.setItem('autopulse_sid', sid); }
+    return sid;
+  } catch (e) {
+    if (!memSid) memSid = 's_' + Math.random().toString(36).slice(2, 10);
+    return memSid;
+  }
 }
 
 function apiFetch(url, opts = {}) {
   const headers = Object.assign({ 'X-Session-Id': getSessionId() }, opts.headers || {});
   return fetch(url, Object.assign({}, opts, { headers }));
+}
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 function cleanWord(s) {
@@ -273,7 +318,7 @@ function filteredItems() {
 }
 
 async function loadTickets(btn) {
-  if (btn) { btn.textContent = 'Refreshing...'; btn.disabled = true; }
+  if (btn) { saveDrafts(); btn.textContent = 'Refreshing...'; btn.disabled = true; }
   try {
     const res = await apiFetch('/api/tickets');
     if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -285,11 +330,6 @@ async function loadTickets(btn) {
     document.getElementById('m-open').textContent = openN;
     document.getElementById('m-urgent').textContent = urgentN;
     document.getElementById('m-booked').textContent = bookedN;
-    if (items.length) {
-      const avgCalls = (items.reduce((s, x) => s + x.ticket.usage.llm_calls, 0) / items.length).toFixed(1);
-      const avgSec = (items.reduce((s, x) => s + x.latency_ms, 0) / items.length / 1000).toFixed(1);
-      document.getElementById('m-sys').textContent = `AI: ${avgCalls} call · ${avgSec}s`;
-    }
     renderTabs();
     renderQueue();
     const vis = filteredItems();
@@ -297,6 +337,8 @@ async function loadTickets(btn) {
       selectById(vis[0].ticket.thread_id);
     } else if (vis.length && activeId) {
       renderDetails();
+      const el = document.querySelector(`.q-item[data-tid="${activeId}"]`);
+      if (el) el.scrollIntoView({ block: 'nearest' });
     } else {
       clearDetailPanes();
     }
@@ -348,6 +390,7 @@ function resetFilters() {
   renderQueue();
   const vis = filteredItems();
   if (vis.length) selectById(vis[0].ticket.thread_id);
+  else clearDetailPanes();
 }
 
 function renderQueue() {
@@ -368,19 +411,19 @@ function renderQueue() {
     const carLine = [t.vehicle.model || 'Car unknown', t.vehicle.reg_number].filter(Boolean).join(' · ');
     const lastMsg = it.thread.messages[it.thread.messages.length - 1] || {};
     const lastTime = fmtDate(lastMsg.ts);
-    return `<div class="q-item ${t.thread_id===activeId?'active':''}" data-tid="${t.thread_id}" onclick="selectById('${t.thread_id}')">
+    return `<div class="q-item ${t.thread_id===activeId?'active':''}" data-tid="${t.thread_id}" onclick="selectById('${t.thread_id}', true)">
       <div class="q-top">
         <div><span class="tag ${cls}">${label}</span>${testTag}${leadTag}${injTag}</div>
         <span class="q-time">${lastTime}</span>
       </div>
-      <div style="font-weight:700;font-size:0.92rem;">${title}</div>
-      <div style="font-size:0.79rem;color:var(--muted);">${carLine}</div>
-      <div class="q-snip">${lastMsg.text || ''}</div>
+      <div style="font-weight:700;font-size:0.92rem;">${esc(title)}</div>
+      <div style="font-size:0.79rem;color:var(--muted);">${esc(carLine)}</div>
+      <div class="q-snip">${esc(lastMsg.text || '')}</div>
     </div>`;
   }).join('');
 }
 
-function selectById(tid) {
+function selectById(tid, fromClick) {
   saveDrafts();
   activeId = tid;
   selectedSlot = null;
@@ -388,6 +431,8 @@ function selectById(tid) {
   renderDetails();
   const el = document.querySelector(`.q-item[data-tid="${tid}"]`);
   if (el) el.scrollIntoView({ block: 'nearest' });
+  // Narrow screens stack the panes: bring the chosen chat into view
+  if (fromClick && window.innerWidth <= 980) document.getElementById('chat-pane').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function saveDrafts() {
@@ -396,7 +441,7 @@ function saveDrafts() {
   const n = document.getElementById('ho-note');
   if (r || n) {
     draftNotes[activeId] = {
-      reply: r ? r.value : undefined,
+      reply: (r && r.dataset.auto === '0') ? r.value : undefined,
       note: n ? n.value : undefined,
     };
   }
@@ -404,9 +449,14 @@ function saveDrafts() {
 
 async function fetchSlotsFor(tid, dateStr, btn) {
   saveDrafts();
+  const it0 = items.find(x => x.ticket.thread_id === tid);
+  const today = ((it0 && it0.thread.now) || '').slice(0, 10);
+  if (!dateStr) { showToast('Pick a date first.'); return; }
+  if (today && dateStr < today) { showToast('That date has already passed. Pick today or later.'); return; }
+  bayDates[tid] = dateStr;
   if (btn) { btn.textContent = 'Checking free bays...'; btn.disabled = true; }
   try {
-    const res = await fetch('/api/slots?date=' + encodeURIComponent(dateStr || '2027-01-14'));
+    const res = await fetch('/api/slots?date=' + encodeURIComponent(dateStr));
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     cachedSlots[tid] = data.slots || [];
@@ -418,17 +468,20 @@ async function fetchSlotsFor(tid, dateStr, btn) {
   }
 }
 
+function slotReplyText(it, slot) {
+  const firstName = it && it.meta.customer_name ? it.meta.customer_name.split(' ')[0] + ' ji' : 'ji';
+  const car = (it && it.ticket.vehicle.model) || 'car';
+  const dealer = (it && it.thread.dealership) ? it.thread.dealership.split(',')[0] : 'our service centre';
+  return `Namaste ${firstName}, aapki ${car} ki service ${fmtDate(slot.date, true)} (${slot.window.charAt(0).toUpperCase() + slot.window.slice(1)}) ko confirm ho gayi hai. - ${dealer}`;
+}
+
 function pickSlot(slotId, date, windowName) {
   selectedSlot = { slot_id: slotId, date, window: windowName };
   document.querySelectorAll('.slot-chip').forEach(c => c.classList.toggle('selected', c.dataset.sid === slotId));
   const it = items.find(x => x.ticket.thread_id === activeId);
-  const firstName = it && it.meta.customer_name ? it.meta.customer_name.split(' ')[0] + ' ji' : 'ji';
-  const car = (it && it.ticket.vehicle.model) || 'car';
-  const dealer = (it && it.thread.dealership) ? it.thread.dealership.split(',')[0] : 'our service centre';
   const box = document.getElementById('reply-txt');
-  if (box) {
-    box.value = `Namaste ${firstName}, aapki ${car} ki service ${fmtDate(date, true)} (${windowName.charAt(0).toUpperCase() + windowName.slice(1)}) ko confirm ho gayi hai. - ${dealer}`;
-  }
+  // Only auto-fill when the advisor has not typed their own message
+  if (box && box.dataset.auto !== '0') box.value = slotReplyText(it, selectedSlot);
   const sendBtn = document.getElementById('send-reply-btn');
   if (sendBtn) sendBtn.textContent = `Confirm ${fmtDate(date)} (${windowName}) & Send WhatsApp`;
 }
@@ -441,19 +494,21 @@ function renderDetails() {
   const cat = getCategory(it);
   const [statusLabel, statusCls] = badgeFor(it);
   const phrases = [...(it.meta.key_phrases || []), ...(t.sales_lead.evidence || [])];
-  const custTitle = it.meta.customer_name || (it.meta.customer_phone ? `New Customer (${it.meta.customer_phone})` : 'New Customer');
+  const custTitle = esc(it.meta.customer_name || (it.meta.customer_phone ? `New Customer (${it.meta.customer_phone})` : 'New Customer'));
   const firstName = it.meta.customer_name ? it.meta.customer_name.split(' ')[0] + ' ji' : 'ji';
 
-  const whyReason = (it.meta.summary && !it.meta.summary.startsWith(INTENT_LABELS[t.intent] || '___'))
+  const whyReason0 = (it.meta.summary && !it.meta.summary.startsWith(INTENT_LABELS[t.intent] || '___'))
     ? it.meta.summary
     : (t.escalation.escalate ? 'Customer is upset or reported an urgent safety/legal issue. Call immediately.'
       : (t.booking.status === 'booked' ? `Slot booked for ${fmtDate(t.requested_slot && t.requested_slot.date, true)}.`
       : (t.booking.status === 'awaiting_customer' ? 'Customer requested an unavailable or unclear time. Confirm an open bay below.'
       : `${INTENT_LABELS[t.intent] || 'Customer inquiry'} detected.`)));
+  const whyReason = esc(whyReason0);
 
   document.getElementById('chat-pane').innerHTML = `
+    <button class="back-list" onclick="document.getElementById('queue').scrollIntoView({behavior:'smooth',block:'start'}); window.scrollTo({top:0,behavior:'smooth'})">↑ Back to all chats</button>
     <div class="chat-header">
-      <div><b>${custTitle}</b> <span style="color:var(--muted);font-size:0.84rem;">· ${t.vehicle.model || 'Car unknown'}</span></div>
+      <div><b>${custTitle}</b> <span style="color:var(--muted);font-size:0.84rem;">· ${esc(t.vehicle.model || 'Car unknown')}</span></div>
       <span class="tag ${statusCls}">${statusLabel}</span>
     </div>
     <div class="why-box why-${cat}">
@@ -464,13 +519,13 @@ function renderDetails() {
       ${it.thread.messages.map(m => `
         <div class="msg ${m.sender}">
           <div class="msg-meta">
-            <span>${m.sender === 'customer' ? (it.meta.customer_name || 'Customer') : 'Dealership'} · ${m.channel.toUpperCase()}</span>
+            <span>${m.sender === 'customer' ? esc(it.meta.customer_name || 'Customer') : 'Dealership'} · ${esc((m.channel || '').toUpperCase())}</span>
             <span>${fmtDateTime(m.ts)}</span>
           </div>
           <div>${highlightText(m.text, phrases)}</div>
         </div>`).join('')}
     </div>
-    ${(st.notes && st.notes.length) ? `<div class="log-box"><b>Advisor Activity Log:</b><ul style="margin:6px 0 0 18px;padding:0;">${st.notes.map(n=>`<li>${n}</li>`).join('')}</ul></div>` : ''}
+    ${(st.notes && st.notes.length) ? `<div class="log-box"><b>Advisor Activity Log:</b><ul style="margin:6px 0 0 18px;padding:0;">${st.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></div>` : ''}
   `;
 
   // Right Action Pane
@@ -482,13 +537,15 @@ function renderDetails() {
   const slots = cachedSlots[t.thread_id] || [];
   const saved = draftNotes[t.thread_id] || {};
   const defaultReply = saved.reply !== undefined ? saved.reply : (
+    selectedSlot ? slotReplyText(it, selectedSlot) :
     t.booking.status === 'awaiting_customer'
       ? `Namaste ${firstName}, aapke liye kaunsa time slot book karein: Morning, Afternoon ya Evening?`
       : (t.escalation.escalate
         ? `Namaste ${firstName}, main service advisor bol raha hoon. Aapki problem ke baare mein abhi 2 minute mein call kar raha hoon.`
         : `Namaste ${firstName}, aapki gaadi par hamari team kaam kar rahi hai. Jaldi update denge.`)
   );
-  const reqDate = (t.requested_slot && t.requested_slot.date) || (it.thread.now || '2027-01-14').slice(0,10);
+  const nowDate = (it.thread.now || '2027-01-14').slice(0,10);
+  const reqDate = bayDates[t.thread_id] || (t.requested_slot && t.requested_slot.date) || nowDate;
 
   const moodTagCls = t.mood === 'angry' ? 't-red' : (t.mood === 'frustrated' ? 't-amber' : 't-gray');
   const urgTagCls = t.urgency === 'high' ? 't-red' : (t.urgency === 'medium' ? 't-amber' : 't-green');
@@ -498,14 +555,14 @@ function renderDetails() {
       <h4>${t.booking.status === 'booked' ? 'Send WhatsApp Update' : 'Book Bay &amp; Reply on WhatsApp'}</h4>
       ${!t.escalation.escalate ? `
         <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;">
-          <input type="date" id="bay-date" value="${reqDate}" style="margin:0;flex:1;">
+          <input type="date" id="bay-date" value="${reqDate}" min="${nowDate}" style="margin:0;flex:1;">
           <button class="btn btn-dark" style="width:auto;padding:8px 11px;font-size:0.8rem;" onclick="fetchSlotsFor('${t.thread_id}', document.getElementById('bay-date').value, this)">Check Free Bays</button>
         </div>
         ${slots.length ? `<div class="slot-chips">${slots.slice(0,9).map(s =>
           `<button class="slot-chip ${selectedSlot && selectedSlot.slot_id===s.slot_id?'selected':''}" data-sid="${s.slot_id}" onclick="pickSlot('${s.slot_id}','${s.date}','${s.window}')">${fmtDate(s.date, true)} · ${s.window} (${s.remaining} left)</button>`
         ).join('')}</div>` : ''}
       ` : ''}
-      <textarea id="reply-txt" rows="3">${defaultReply}</textarea>
+      <textarea id="reply-txt" rows="3" data-auto="${saved.reply !== undefined ? '0' : '1'}" oninput="this.dataset.auto='0'">${esc(defaultReply)}</textarea>
       <button class="btn btn-blue" id="send-reply-btn" onclick="sendReply('${t.thread_id}', this)">${selectedSlot ? `Confirm ${fmtDate(selectedSlot.date)} & Send WhatsApp` : 'Send WhatsApp Reply'}</button>
     </div>`;
 
@@ -515,7 +572,7 @@ function renderDetails() {
       <h4>${t.escalation.escalate ? 'Urgent Call &amp; Manager Handover' : 'Call / Follow-Up / Close'}</h4>
       ${phone ? `
         <div class="phone-row" style="margin-bottom:8px;">
-          <a class="btn ${t.escalation.escalate?'btn-red':'btn-dark'}" href="tel:${phone}" style="flex:1;">📞 Call ${phone}</a>
+          <a class="btn ${t.escalation.escalate?'btn-red':'btn-dark'}" href="tel:${esc(phone)}" style="flex:1;">📞 Call ${esc(phone)}</a>
           <button class="copy-btn" onclick="copyPhone('${phone}')">Copy</button>
         </div>` : ''}
       <select id="ho-target">
@@ -524,20 +581,20 @@ function renderDetails() {
         <option value="Safety & Breakdown Team">Hand over to: Safety Team</option>
         <option value="Billing & Accounts">Hand over to: Billing Head</option>
       </select>
-      <input type="text" id="ho-note" value="${(saved.note || '').replace(/"/g, '&quot;')}" placeholder="Note (e.g. Ringing, call back at 4 PM)">
+      <input type="text" id="ho-note" value="${esc(saved.note || '')}" placeholder="Note (e.g. Ringing, call back at 4 PM)">
       <div class="btn-row">
         ${st.resolved
           ? `<button class="btn btn-soft" onclick="doHandover('${t.thread_id}', true, this)">Save Note</button>
-             <button class="btn btn-blue" onclick="doHandover('${t.thread_id}', false, this)">Reopen Ticket</button>`
+             <button class="btn btn-blue" onclick="doHandover('${t.thread_id}', false, this)">Reopen Chat</button>`
           : `<button class="btn btn-soft" onclick="doHandover('${t.thread_id}', false, this)">Save Note Only</button>
              <button class="btn ${t.escalation.escalate?'btn-red':'btn-green'}" onclick="doHandover('${t.thread_id}', true, this)">Mark Done</button>`}
       </div>
     </div>`;
 
   const salesPanel = t.sales_lead.is_lead ? `
-    <div class="box-panel" style="background:#eff6ff;border-color:#bfdbfe;">
-      <h4 style="color:var(--blue);">New Car / Exchange Opportunity!</h4>
-      <div style="font-size:0.83rem;margin-bottom:8px;">Interest: <b>${INTEREST_LABELS[t.sales_lead.interest] || 'New Car'}</b><br>Quote: <i>"${(t.sales_lead.evidence||[])[0] || ''}"</i></div>
+    <div class="box-panel" style="background:#e3f5f2;border-color:#b6e2dc;">
+      <h4 style="color:#0b6b62;">New Car / Exchange Opportunity!</h4>
+      <div style="font-size:0.83rem;margin-bottom:8px;">Interest: <b>${INTEREST_LABELS[t.sales_lead.interest] || 'New Car'}</b><br>Quote: <i>"${esc((t.sales_lead.evidence||[])[0] || '')}"</i></div>
       <button class="btn btn-blue" onclick="forwardSales('${t.thread_id}', this)" ${st.sales_forwarded?'disabled':''}>${st.sales_forwarded ? '✓ Sent to Sales Team' : 'Send Lead to Sales Team'}</button>
     </div>` : '';
 
@@ -548,7 +605,7 @@ function renderDetails() {
     <div class="field">
       <label>Workshop Job Card &amp; Billing</label>
       <div style="font-size:0.84rem;line-height:1.45;margin-top:2px;">
-        ${job ? `<div><b>Job #${job.job_id}</b> · ${cleanWord(job.status)} · Est. ₹${Number(job.estimate_inr||0).toLocaleString('en-IN')}</div>` : ''}
+        ${job ? `<div><b>Job #${esc(job.job_id)}</b> · ${cleanWord(job.status)} · Est. ₹${Number(job.estimate_inr||0).toLocaleString('en-IN')}</div>` : ''}
         ${pend ? `<div style="color:var(--red);font-weight:700;">Pending Bill: ₹${Number(pend).toLocaleString('en-IN')}</div>` : ''}
         ${insExp ? `<div style="color:var(--muted);">Insurance Expiry: ${fmtDate(insExp)}</div>` : ''}
       </div>
@@ -557,9 +614,9 @@ function renderDetails() {
   document.getElementById('ticket-pane').innerHTML = `
     <h3 style="margin:0 0 10px;">Customer Card</h3>
     <div class="field"><label>Customer</label><span>${custTitle}</span></div>
-    <div class="field"><label>Car</label><span>${[t.vehicle.model || 'Unknown', t.vehicle.reg_number].filter(Boolean).join(' · ')}</span></div>
+    <div class="field"><label>Car</label><span>${esc([t.vehicle.model || 'Unknown', t.vehicle.reg_number].filter(Boolean).join(' · '))}</span></div>
     <div class="field"><label>What They Need</label><span>${needTxt}</span></div>
-    <div class="field"><label>Mood &amp; Urgency</label><div style="margin-top:3px;"><span class="tag ${moodTagCls}">Mood: ${t.mood}</span><span class="tag ${urgTagCls}">Urgency: ${t.urgency}</span></div></div>
+    <div class="field"><label>Mood &amp; Urgency</label><div style="margin-top:3px;"><span class="tag ${moodTagCls}">Mood: ${cleanWord(t.mood)}</span><span class="tag ${urgTagCls}">Urgency: ${cleanWord(t.urgency)}</span></div></div>
     <div class="field"><label>Appointment Slot</label><span>${slotTxt} ${t.booking.status==='booked' ? '<span class="tag t-green">Confirmed</span>' : ''}</span></div>
     ${jobBlock}
     ${salesPanel}
@@ -589,7 +646,13 @@ async function sendReply(tid, btn) {
   try {
     const res = await apiFetch(`/api/tickets/${tid}/reply`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
     const data = await res.json();
-    if (!res.ok) { showToast(data.error || 'Could not update'); btn.textContent = oldTxt; return; }
+    if (res.status === 404) { showToast('This chat was reset in another tab. Refreshing.'); selectedSlot = null; await loadTickets(); return; }
+    if (!res.ok) {
+      showToast(data.error || 'Could not update');
+      if (res.status === 409) { saveDrafts(); selectedSlot = null; delete cachedSlots[tid]; renderDetails(); }
+      else btn.textContent = oldTxt;
+      return;
+    }
     delete draftNotes[tid];
     selectedSlot = null;
     if (payload.mark_resolved && currentCat !== 'done') {
@@ -615,6 +678,7 @@ async function doHandover(tid, markResolved, btn) {
   const old = btn.textContent; btn.textContent = 'Saving...'; btn.disabled = true;
   try {
     const res = await apiFetch(`/api/tickets/${tid}/handover`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ target, note, mark_resolved: markResolved }) });
+    if (res.status === 404) { showToast('This chat was reset in another tab. Refreshing.'); await loadTickets(); return; }
     if (!res.ok) throw new Error('HTTP ' + res.status);
     delete draftNotes[tid];
     const wasDone = items.find(x => x.ticket.thread_id === tid)?.advisor_state?.resolved;
@@ -622,7 +686,7 @@ async function doHandover(tid, markResolved, btn) {
       const next = filteredItems().find(x => x.ticket.thread_id !== tid && getCategory(x) !== 'done');
       if (next) activeId = next.ticket.thread_id;
     }
-    showToast(markResolved ? (wasDone ? '✓ Note added!' : '✓ Marked Done & moved to Done tab!') : (wasDone ? '✓ Ticket reopened!' : '✓ Follow-up note saved!'));
+    showToast(markResolved ? (wasDone ? '✓ Note added!' : '✓ Marked Done & moved to Done tab!') : (wasDone ? '✓ Chat reopened!' : '✓ Follow-up note saved!'));
     await loadTickets();
   } catch (e) {
     showToast('Network error. Note not saved.');
@@ -639,6 +703,7 @@ async function forwardSales(tid, btn) {
   btn.textContent = 'Sending...'; btn.disabled = true;
   try {
     const res = await apiFetch(`/api/tickets/${tid}/forward-sales`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ note: 'Forwarded from Service Desk to Showroom Sales' }) });
+    if (res.status === 404) { showToast('This chat was reset in another tab. Refreshing.'); await loadTickets(); return; }
     if (!res.ok) throw new Error('HTTP ' + res.status);
     showToast('✓ Lead sent to Sales Team!');
     await loadTickets();
@@ -682,13 +747,14 @@ async function runLiveSim() {
     showToast('Test chat analyzed & added!');
     await loadTickets();
   } catch (e) {
-    showToast('AI request failed. Please try again.');
+    showToast('Could not read this message. Please try again.');
   } finally {
-    btn.textContent = 'Send to AutoPulse AI'; btn.disabled = false;
+    btn.textContent = 'Send to AutoPulse'; btn.disabled = false;
   }
 }
 
 document.addEventListener('keydown', e => {
+  if (tourOn) { if (e.key === 'Escape') endTour(); else if (e.key === 'ArrowRight') tourGo(1); else if (e.key === 'ArrowLeft') tourGo(-1); return; }
   if (e.key === 'Escape') closeModal();
   if (['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
   const vis = filteredItems();
@@ -696,6 +762,99 @@ document.addEventListener('keydown', e => {
   if ((e.key === 'ArrowDown' || e.key === 'j') && idx < vis.length - 1) { selectById(vis[idx+1].ticket.thread_id); }
   if ((e.key === 'ArrowUp' || e.key === 'k') && idx > 0) { selectById(vis[idx-1].ticket.thread_id); }
 });
+
+
+// ---------- Guided tour: highlights each part of the screen and says what it does ----------
+let tourOn = false, tourIdx = 0, tourSteps = [];
+const TOUR_STEPS = [
+  { els: () => [document.querySelector('.meters')], title: 'Today at a glance',
+    text: 'See how many chats are open, how many are urgent calls, and how many cars are booked. Press Refresh to load new messages. Reset Demo gives you a clean practice screen.' },
+  { els: () => [document.getElementById('search-input'), document.getElementById('cat-tabs')], title: 'Find a customer fast',
+    text: 'Type a name, phone number or car number. Use the tabs to see only Urgent Calls, Waiting Reply, Booked or New Car Buyers.' },
+  { els: () => [document.getElementById('queue')], title: 'Your chat list',
+    text: 'Red means call now. Amber means the customer is waiting for your reply. Green means the slot is booked. Tap a customer to open the chat.' },
+  { els: () => [document.getElementById('chat-pane')], title: 'The conversation',
+    text: 'The full WhatsApp and SMS chat. The box at the top says why this customer was placed here, and highlighted words are what AutoPulse noticed.' },
+  { els: () => [...document.querySelectorAll('#ticket-pane .field')], title: 'Customer card',
+    text: 'Who they are, which car, what they need, their mood, the appointment slot, and any open job card or pending bill.' },
+  { els: () => { const r = document.getElementById('reply-txt'); return [r && r.closest('.box-panel')]; }, title: 'Book a bay and reply',
+    text: 'Choose a date, press Check Free Bays, tap a time, and the Hinglish confirmation is written for you. Edit it if you like, then send. Your typed text is never overwritten.' },
+  { els: () => { const r = document.getElementById('ho-target'); return [r && r.closest('.box-panel')]; }, title: 'Call, follow up or close',
+    text: 'Call or copy the phone number. Save a follow-up note without closing, hand over to your manager, or press Mark Done when the customer is sorted.' },
+  { els: () => [document.querySelector('.sim-btn')], title: 'Try your own customer message',
+    text: 'Type any customer message here to see how AutoPulse reads it. It appears in your chat list marked [TEST]. You can restart this tour anytime with Take a tour.' },
+];
+
+function tourDoneFlag() { try { localStorage.setItem('autopulse_tour_done', '1'); } catch (e) {} }
+function tourSeen() { try { return localStorage.getItem('autopulse_tour_done') === '1'; } catch (e) { return false; } }
+
+function startTour(force) {
+  if (!force && tourSeen()) return;
+  tourSteps = TOUR_STEPS.filter(st => st.els().some(Boolean));
+  if (!tourSteps.length) return;
+  closeModal();
+  tourOn = true; tourIdx = 0;
+  document.getElementById('tour-shade').style.display = 'block';
+  document.getElementById('tour-spot').style.display = 'block';
+  document.getElementById('tour-tip').style.display = 'block';
+  showTourStep();
+}
+
+function endTour() {
+  tourOn = false; tourDoneFlag();
+  ['tour-shade', 'tour-spot', 'tour-tip'].forEach(id => document.getElementById(id).style.display = 'none');
+}
+
+function tourGo(d) {
+  const n = tourIdx + d;
+  if (n >= tourSteps.length) { endTour(); return; }
+  if (n < 0) return;
+  tourIdx = n; showTourStep();
+}
+
+function tourRect(els) {
+  const rs = els.filter(Boolean).map(e => e.getBoundingClientRect());
+  const top = Math.min(...rs.map(r => r.top)), left = Math.min(...rs.map(r => r.left));
+  const bottom = Math.max(...rs.map(r => r.bottom)), right = Math.max(...rs.map(r => r.right));
+  return { top, left, bottom, right };
+}
+
+function showTourStep() {
+  const st = tourSteps[tourIdx];
+  const els = st.els().filter(Boolean);
+  const first = els[0];
+  const vh = window.innerHeight;
+  const h0 = first.getBoundingClientRect().height;
+  first.scrollIntoView({ block: h0 < vh * 0.55 ? 'center' : 'start' });
+  const last = tourIdx === tourSteps.length - 1;
+  const tip = document.getElementById('tour-tip');
+  tip.innerHTML = `<div class="t-step">Step ${tourIdx + 1} of ${tourSteps.length}</div>
+    <h4>${st.title}</h4><p>${st.text}</p>
+    <div class="t-row"><button class="t-skip" onclick="endTour()">Skip tour</button>
+    ${tourIdx > 0 ? '<button class="t-back" onclick="tourGo(-1)">Back</button>' : ''}
+    <button class="t-next" onclick="tourGo(1)">${last ? 'Got it' : 'Next'}</button></div>`;
+  const place = () => {
+    const r = tourRect(els), pad = 6;
+    const top = Math.max(4, r.top - pad), left = Math.max(4, r.left - pad);
+    const w = Math.min(window.innerWidth - 8, r.right - r.left + pad * 2) - (left < 4 ? 0 : 0);
+    const hgt = Math.min(vh - 8, r.bottom - r.top + pad * 2);
+    const sp = document.getElementById('tour-spot');
+    sp.style.top = top + 'px'; sp.style.left = left + 'px'; sp.style.width = Math.max(40, w) + 'px'; sp.style.height = Math.max(30, hgt) + 'px';
+    if (window.innerWidth > 700) {
+      const tw = 340, th = tip.offsetHeight || 190;
+      let tx = r.right + 16, ty = Math.max(12, Math.min(r.top, vh - th - 12));
+      if (tx + tw > window.innerWidth - 12) {           // no room on the right
+        tx = Math.max(12, Math.min(r.left, window.innerWidth - tw - 12));
+        ty = (r.bottom + 14 + th < vh) ? r.bottom + 14 : Math.max(12, r.top - th - 14);
+        if (ty < 12) ty = vh - th - 12;
+      }
+      tip.style.left = tx + 'px'; tip.style.top = ty + 'px';
+    }
+    const nx = tip.querySelector('.t-next'); if (nx) nx.focus({ preventScroll: true });
+  };
+  setTimeout(place, 60);
+}
+window.addEventListener('resize', () => { if (tourOn) showTourStep(); });
 
 async function resetDemo(btn) {
   if (actionBusy) return;
@@ -706,8 +865,10 @@ async function resetDemo(btn) {
     if (!res.ok) throw new Error('HTTP ' + res.status);
     draftNotes = {};
     cachedSlots = {};
+    bayDates = {};
     selectedSlot = null;
     currentCat = 'all';
+    document.getElementById('search-input').value = '';
     activeId = null;
     showToast('✓ Your demo workspace has been reset!');
     await loadTickets();
@@ -719,7 +880,11 @@ async function resetDemo(btn) {
   }
 }
 
-loadTickets();
+const _deep = new URLSearchParams(location.search).get('ticket');
+const _wantTour = new URLSearchParams(location.search).get('tour') === '1';
+if (_deep || _wantTour) history.replaceState(null, '', '/app');
+if (_deep) activeId = _deep;
+loadTickets().then(() => setTimeout(() => startTour(_wantTour), 400));
 </script>
 </body>
 </html>
