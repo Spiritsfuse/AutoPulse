@@ -9,15 +9,28 @@ How the AI was directed on AutoPulse. Everything here was exported from real Cla
 
 ## Where I steered the AI (from the session)
 
-- Rejected the first UI because it showed developer wording ("AI: 1.0 call"). The users are Tier-2/3 dealership staff.
-- Required real mobile checks instead of "should be responsive".
-- Compared the app against a competitor's design and asked for a better one: three languages, light and dark mode, a guided tour.
-- Caught that the first push went to the wrong remote and demanded only my name as the author.
-- Pushed back on work that was only "done" in the AI's own words, and asked for measured numbers in `results.json` instead.
-- Used a reviewer's scoring of another submission as a checklist for my own repo. That found a stale `results.json`, a generic `DECISIONS.md`, and a real bug: a police/FIR threat tagged only "angry".
+- **Set the rules before any code:** read the brief and the starter kit first, keep edits surgical, never rewrite the architecture, never touch `.env`, and write a regression test for every real bug.
+- **Made the AI test like a user:** act as a Tier-2/3 service advisor and as an adversarial tester, covering bay-picker edge cases, two browsers on one desk, and phone-sized screens.
+- **Kept the product plain:** rejected wording like "AI: 1.0 call" because dealership staff should never see developer terms.
+- **Demanded real checks, not claims:** the AI had to open the pages itself and confirm they work on mobile.
+- **Shaped the product direction:** asked for the Trackaroo green theme, a guided tour that says what each section does, English / Hindi / Hinglish switching, and light and dark mode, so it works as a standalone product as well as this take-home.
+- **Protected authorship:** insisted that commits carry only my name, and checked the remote and the author after each push.
+- **Pushed on quality:** when a bug turned out to be missed (a police/FIR threat tagged only "angry"), I asked why the audit had not found it. That led to a per-thread diff against the labels and a rule-based check behind the prompt.
+- **Asked for ownership:** told the AI to run evaluations, commit and push by itself instead of waiting to be told.
 
 ## What the AI got wrong, and how it was caught
 
-- It audited the UI and plumbing but never ran the labelled evaluation. I asked why a legal-threat bug was missed; the fix was a rule-based check plus a per-thread diff against the labels.
-- Its first car-handling fix broke a Hindi-script case (D046). The labelled evaluation caught it and it was fixed with a test.
-- It first tuned a prompt rule ("default the window to morning") that the labels contradict (D002). It was reverted after checking the label notes.
+- It audited the UI and plumbing first and did not run the labelled evaluation. Asking "why wasn't this found?" led to the per-thread diff and then to targeted prompt rules.
+- Its first car-handling fix broke a Hindi-script case (D046). The labelled run caught it and it was fixed with a test.
+- It first added a prompt rule ("default the window to morning") that the labels contradict (D002). It was reverted after checking the label notes.
+
+## What I would do differently
+
+1. **Start from the scoring table.** Accuracy, robustness and honest numbers are 60 of 100 points; the two UI rows are 25. I should have pointed the AI at the evaluation first and the screens second.
+2. **Run the labelled set on day one** and read every wrong thread. Most of the gains came from reading label notes, for example that a confirmed booking moved in the same thread is a reschedule.
+3. **Re-run after every change to the agent** and rewrite `results.json` each time, so the numbers always describe the code that is committed.
+4. **Commit small and often from the first hour,** so the history shows the agent being built instead of arriving in one commit.
+5. **Export the AI session as I go,** not at the end.
+6. **Never leave a rule only in the prompt.** If the brief gives a hard rule (legal threat over safety risk over angry), add a plain code check behind it.
+7. **Keep `DECISIONS.md` specific:** real per-intent numbers, named threads that still fail, and what I tried and dropped.
+8. **Do UI polish last,** once the accuracy numbers are measured and honest.
