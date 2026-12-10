@@ -153,7 +153,7 @@ def test_cockpit_html_has_no_jargon_and_escapes_customer_text():
     assert "Avg AI Calls" not in html
     assert "Mood: ${t.mood}" not in html and "Urgency: ${t.urgency}" not in html  # raw enums
     assert "function esc(" in html
-    assert "${esc(lastMsg.text" in html  # customer text in queue is escaped
+    assert "${esc(lastMsg(it).text" in html  # customer text in queue is escaped
     assert "ticket'" in html or "get('ticket')" in html  # deep link from landing
     assert "@media (max-width: 980px)" in html
     assert "/?ticket=" not in html
@@ -221,5 +221,6 @@ def test_green_theme_and_guided_tour_present():
         assert f"function {fn}(" in app_html
     assert "Take a tour" in app_html and "tour=1" in land
     assert "#2563eb" not in app_html and "#0f294a" not in app_html  # old navy/blue theme gone
-    assert "#0e3b2c" in app_html and "--forest" in land
+    css = client.get("/static/common.css").text
+    assert "#0e3b2c" in css and "--forest" in css and "/static/common.css" in app_html and "--forest" in land
     assert "Read this message" in land and "Step " in app_html

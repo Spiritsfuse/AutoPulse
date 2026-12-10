@@ -11,6 +11,7 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, Header
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 # Load local .env only for unset vars (Docker/grader env vars always take precedence)
 _env_path = Path(__file__).resolve().parent.parent / ".env"
@@ -121,6 +122,9 @@ def _next_ts(thread: Dict[str, Any]) -> str:
         return (last + timedelta(minutes=1)).isoformat(timespec="seconds")
     except (KeyError, IndexError, ValueError, TypeError):
         return datetime.now().isoformat(timespec="seconds")
+
+
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
 @app.get("/health")
