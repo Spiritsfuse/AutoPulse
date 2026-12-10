@@ -1,4 +1,4 @@
-# AutoPulse — AI Service Desk Agent for Indian Dealerships
+# AutoPulse: AI Service Desk Agent for Indian Dealerships
 
 > Hinglish, Hindi & English WhatsApp/SMS Service Desk Agent with idempotent slot booking, prompt-injection defense, hidden sales lead detection, and a Tier-2/Tier-3 Service Advisor Cockpit.
 

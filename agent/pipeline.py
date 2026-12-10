@@ -258,7 +258,13 @@ async def _process_thread_inner(thread: Dict[str, Any], tools: MockToolsClient) 
 
     wants_booking = intent in ("service_booking", "reschedule", "pickup_drop") and not escalate
     if wants_booking:
-        if req_slot:
+        past = False
+        if req_slot and now_dt_parsed is not None:
+            try:
+                past = datetime.fromisoformat(req_slot["date"]).date() < now_dt_parsed.date()
+            except ValueError:
+                past = True
+        if req_slot and not past:
             avail = await tools.slot_availability(req_slot["date"], req_slot["window"])
             if avail["ok"] and avail["data"].get("available"):
                 slot_id = avail["data"]["slot_id"]
@@ -289,7 +295,9 @@ async def _process_thread_inner(thread: Dict[str, Any], tools: MockToolsClient) 
             ticket_id = retry_created["data"].get("ticket_id")
 
     confidence = float(ext.get("confidence", 0.8))
-    needs_human = bool(llm_failed or confidence < 0.65)
+    # A booked/open ticket we could not confirm (tool kept failing) must not look fully handled
+    ticket_unconfirmed = created["status"] not in (200, 201) and not (created["status"] == 409 and ticket_id)
+    needs_human = bool(llm_failed or confidence < 0.65 or ticket_unconfirmed)
 
     ticket = {
         "thread_id": tid,

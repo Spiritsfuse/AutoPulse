@@ -32,6 +32,11 @@ EVAL_OUT_DIR = ROOT_DIR / "eval" / "outputs"
 CUSTOMERS_PATH = ROOT_DIR / "mock-tools" / "data" / "customers.json"
 
 MAX_SESSIONS = 60
+INTENT_LABELS = {
+    "service_booking": "Service Booking", "reschedule": "Change Appointment", "cancel": "Cancel Booking",
+    "pickup_drop": "Car Pickup & Drop", "complaint": "Customer Complaint", "insurance_renewal": "Insurance Renewal",
+    "payment_query": "Billing / Payment Question", "status_query": "Car Status Check", "other": "General Query",
+}
 BASE_SEED: Dict[str, Dict[str, Any]] = {}
 SESSIONS: "OrderedDict[str, Dict[str, Dict[str, Any]]]" = OrderedDict()
 
@@ -68,7 +73,7 @@ def _load_base_seed():
                     "thread": thread,
                     "ticket": ticket,
                     "meta": {
-                        "summary": f"{ticket['intent'].replace('_', ' ').title()} ({ticket['mood']}, {ticket['urgency']} priority)",
+                        "summary": f"{INTENT_LABELS.get(ticket['intent'], 'General Query')} ({ticket['mood']}, {ticket['urgency']} priority)",
                         "key_phrases": ev,
                         "customer_name": cust.get("name"),
                         "customer_phone": phone,
@@ -92,16 +97,30 @@ def _load_base_seed():
 _load_base_seed()
 
 
-def _get_store(session_id: Optional[str]) -> Dict[str, Dict[str, Any]]:
-    sid = (session_id or "default").strip()[:64] or "default"
-    if sid in SESSIONS:
+def _norm_sid(session_id: Optional[str]) -> str:
+    return (session_id or "default").strip()[:64] or "default"
+
+
+def _get_store(session_id: Optional[str], fresh: bool = False) -> Dict[str, Dict[str, Any]]:
+    sid = _norm_sid(session_id)
+    if sid in SESSIONS and not fresh:
         SESSIONS.move_to_end(sid)
         return SESSIONS[sid]
     store = copy.deepcopy(BASE_SEED)
     SESSIONS[sid] = store
-    while len(SESSIONS) > MAX_SESSIONS:
+    SESSIONS.move_to_end(sid)
+    while len(SESSIONS) > MAX_SESSIONS:  # also applies on reset, so random IDs can't grow memory
         SESSIONS.popitem(last=False)
     return store
+
+
+def _next_ts(thread: Dict[str, Any]) -> str:
+    """Dealer reply time = 1 min after the last message, so the chat stays in order on the thread's own timeline."""
+    try:
+        last = datetime.fromisoformat(thread["messages"][-1]["ts"])
+        return (last + timedelta(minutes=1)).isoformat(timespec="seconds")
+    except (KeyError, IndexError, ValueError, TypeError):
+        return datetime.now().isoformat(timespec="seconds")
 
 
 @app.get("/health")
@@ -162,10 +181,8 @@ async def list_tickets(x_session_id: Optional[str] = Header(None)):
 @app.post("/api/demo/reset")
 async def reset_demo_session(x_session_id: Optional[str] = Header(None)):
     """Reset ONLY this browser's isolated session back to clean demo threads."""
-    sid = (x_session_id or "default").strip()[:64] or "default"
-    SESSIONS[sid] = copy.deepcopy(BASE_SEED)
-    SESSIONS.move_to_end(sid)
-    return {"ok": True, "count": len(SESSIONS[sid])}
+    store = _get_store(x_session_id, fresh=True)
+    return {"ok": True, "count": len(store)}
 
 
 @app.get("/api/slots")
@@ -200,7 +217,7 @@ async def send_reply(thread_id: str, body: Dict[str, Any], x_session_id: Optiona
     if not item:
         return JSONResponse({"error": "thread_not_found"}, status_code=404)
 
-    message_text = (body.get("message") or "").strip()
+    message_text = str(body.get("message") or "").strip()
     slot_id = body.get("slot_id")
     slot_date = body.get("date")
     slot_window = body.get("window")
@@ -223,6 +240,8 @@ async def send_reply(thread_id: str, body: Dict[str, Any], x_session_id: Optiona
             await tools.aclose()
         if res["status"] == 409:
             return JSONResponse({"error": "That slot just filled up. Pick another time."}, status_code=409)
+        if res["status"] in (400, 404):
+            return JSONResponse({"error": "That bay is not open any more. Check free bays again."}, status_code=409)
         if res["status"] not in (200, 201):
             return JSONResponse({"error": "Workshop booking system busy, please retry."}, status_code=503)
 
@@ -240,7 +259,7 @@ async def send_reply(thread_id: str, body: Dict[str, Any], x_session_id: Optiona
                 "channel": item["thread"]["messages"][-1].get("channel", "whatsapp"),
                 "sender": "dealer",
                 "phone": item["meta"].get("customer_phone") or "",
-                "ts": datetime.now().isoformat(timespec="seconds"),
+                "ts": _next_ts(item["thread"]),
                 "type": "text",
                 "text": message_text,
             }

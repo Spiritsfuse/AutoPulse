@@ -1,4 +1,4 @@
-# AutoPulse Service Desk Agent — CLAUDE.md
+# AutoPulse Service Desk Agent: CLAUDE.md
 
 ## Commands
 ```bash

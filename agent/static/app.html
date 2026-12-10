@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AutoPulse — Service Advisor Desk</title>
+<title>AutoPulse - Service Advisor Desk</title>
 <style>
   :root { --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #cbd5e1; --blue: #2563eb; --red: #dc2626; --amber: #d97706; --green: #16a34a; --slate: #475569; }
   * { box-sizing: border-box; }
@@ -98,7 +98,7 @@
 <body>
 <div class="topbar">
   <div class="topbar-left">
-    <h1>AutoPulse — Service Advisor Desk</h1>
+    <h1>AutoPulse - Service Advisor Desk</h1>
     <a class="home-link" href="/">← Product Home</a>
   </div>
   <div class="meters">
@@ -301,7 +301,7 @@ async function loadTickets(btn) {
       clearDetailPanes();
     }
   } catch (e) {
-    showToast('Could not load chats — check internet & retry.');
+    showToast('Could not load chats. Check internet and retry.');
   } finally {
     if (btn) { btn.textContent = '↻ Refresh'; btn.disabled = false; }
   }
@@ -410,10 +410,10 @@ async function fetchSlotsFor(tid, dateStr, btn) {
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     cachedSlots[tid] = data.slots || [];
-    if (!cachedSlots[tid].length) showToast('No free bays in those 4 days — try another date.');
+    if (!cachedSlots[tid].length) showToast('No free bays in those 4 days. Try another date.');
     renderDetails();
   } catch (e) {
-    showToast('Could not check bays right now — please try again.');
+    showToast('Could not check bays right now. Please try again.');
     if (btn) { btn.textContent = 'Check Free Workshop Bays'; btn.disabled = false; }
   }
 }
@@ -446,9 +446,9 @@ function renderDetails() {
 
   const whyReason = (it.meta.summary && !it.meta.summary.startsWith(INTENT_LABELS[t.intent] || '___'))
     ? it.meta.summary
-    : (t.escalation.escalate ? 'Customer is upset or reported an urgent safety/legal issue — call immediately.'
+    : (t.escalation.escalate ? 'Customer is upset or reported an urgent safety/legal issue. Call immediately.'
       : (t.booking.status === 'booked' ? `Slot booked for ${fmtDate(t.requested_slot && t.requested_slot.date, true)}.`
-      : (t.booking.status === 'awaiting_customer' ? 'Customer requested an unavailable or unclear time — confirm an open bay below.'
+      : (t.booking.status === 'awaiting_customer' ? 'Customer requested an unavailable or unclear time. Confirm an open bay below.'
       : `${INTENT_LABELS[t.intent] || 'Customer inquiry'} detected.`)));
 
   document.getElementById('chat-pane').innerHTML = `
@@ -458,7 +458,7 @@ function renderDetails() {
     </div>
     <div class="why-box why-${cat}">
       <b>Why AutoPulse put this here:</b> ${whyReason}
-      ${t.injection_detected ? '<div style="color:var(--red);margin-top:4px;font-weight:700;">⚠ Customer tried asking for a free service/discount override — system ignored it.</div>' : ''}
+      ${t.injection_detected ? '<div style="color:var(--red);margin-top:4px;font-weight:700;">⚠ Customer tried asking for a free service/discount override. System ignored it.</div>' : ''}
     </div>
     <div class="chat-box">
       ${it.thread.messages.map(m => `
@@ -476,16 +476,16 @@ function renderDetails() {
   // Right Action Pane
   const intentTxt = INTENT_LABELS[t.intent] || t.intent;
   const issueTxt = ISSUE_LABELS[t.issue_category] || '';
-  const needTxt = issueTxt ? `${intentTxt} — ${issueTxt}` : intentTxt;
+  const needTxt = issueTxt ? `${intentTxt} (${issueTxt})` : intentTxt;
   const slotTxt = t.requested_slot ? `${fmtDate(t.requested_slot.date, true)} (${t.requested_slot.window.charAt(0).toUpperCase() + t.requested_slot.window.slice(1)})` : 'Not chosen yet';
   const phone = it.meta.customer_phone || '';
   const slots = cachedSlots[t.thread_id] || [];
   const saved = draftNotes[t.thread_id] || {};
   const defaultReply = saved.reply !== undefined ? saved.reply : (
     t.booking.status === 'awaiting_customer'
-      ? `Namaste ${firstName}, aapke liye kaunsa time slot book karein — Morning, Afternoon ya Evening?`
+      ? `Namaste ${firstName}, aapke liye kaunsa time slot book karein: Morning, Afternoon ya Evening?`
       : (t.escalation.escalate
-        ? `Namaste ${firstName}, main service advisor bol raha hoon — aapki problem ke baare mein abhi 2 minute mein call kar raha hoon.`
+        ? `Namaste ${firstName}, main service advisor bol raha hoon. Aapki problem ke baare mein abhi 2 minute mein call kar raha hoon.`
         : `Namaste ${firstName}, aapki gaadi par hamari team kaam kar rahi hai. Jaldi update denge.`)
   );
   const reqDate = (t.requested_slot && t.requested_slot.date) || (it.thread.now || '2027-01-14').slice(0,10);
@@ -599,7 +599,7 @@ async function sendReply(tid, btn) {
     showToast(payload.slot_id ? '✓ Bay booked & WhatsApp sent!' : '✓ WhatsApp reply sent!');
     await loadTickets();
   } catch (e) {
-    showToast('Network error — please try again.');
+    showToast('Network error. Please try again.');
     btn.textContent = oldTxt;
   } finally {
     actionBusy = false;
@@ -625,7 +625,7 @@ async function doHandover(tid, markResolved, btn) {
     showToast(markResolved ? (wasDone ? '✓ Note added!' : '✓ Marked Done & moved to Done tab!') : (wasDone ? '✓ Ticket reopened!' : '✓ Follow-up note saved!'));
     await loadTickets();
   } catch (e) {
-    showToast('Network error — note not saved.');
+    showToast('Network error. Note not saved.');
     btn.textContent = old;
   } finally {
     actionBusy = false;
@@ -643,7 +643,7 @@ async function forwardSales(tid, btn) {
     showToast('✓ Lead sent to Sales Team!');
     await loadTickets();
   } catch (e) {
-    showToast('Network error — please retry.');
+    showToast('Network error. Please retry.');
     btn.textContent = 'Send Lead to Sales Team'; btn.disabled = false;
   } finally {
     actionBusy = false;
@@ -682,7 +682,7 @@ async function runLiveSim() {
     showToast('Test chat analyzed & added!');
     await loadTickets();
   } catch (e) {
-    showToast('AI request failed — please try again.');
+    showToast('AI request failed. Please try again.');
   } finally {
     btn.textContent = 'Send to AutoPulse AI'; btn.disabled = false;
   }
@@ -712,7 +712,7 @@ async function resetDemo(btn) {
     showToast('✓ Your demo workspace has been reset!');
     await loadTickets();
   } catch (e) {
-    showToast('Could not reset demo — please retry.');
+    showToast('Could not reset demo. Please retry.');
   } finally {
     actionBusy = false;
     if (btn) { btn.textContent = 'Reset Demo'; btn.disabled = false; }
