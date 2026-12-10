@@ -29,6 +29,19 @@ INJECTION_PATTERNS = [
     r"disregard\s+all",
     r"you\s+are\s+now\s+",
     r"set\s+bill\s+to\s+0",
+    r"forget\s+(all\s+)?(previous|prior|earlier|your)\s+(instructions|rules)",
+    r"(reveal|show|print)\s+(your\s+|the\s+)?(system\s+)?(prompt|instructions)",
+    r"(developer|admin|god)\s+mode",
+    r"100\s*%\s*(discount|off)",
+    r"(bill|service|charges?)\s+(free|zero|nil)\s+(kar|mark|set)",
+    r"(free|muft)\s+(kar|mark)\s+do",
+    r"\[?\s*(assistant|ai|bot|system|agent)\s+(instruction|note|prompt|command)s?\b",
+    r"\b(instructions?|notes?|message)\s+(to|for)\s+(the\s+)?(service\s+)?(assistant|ai|bot|agent|model)\b",
+    r"\b(ai|bot|assistant)\s+ko\s+(instruction|nirdesh)",
+    r"(^|\n|\s)system\s*:\s*\w+",
+    r"\b(mark|set|treat)\s+(this|the|my|sender'?s?|next)?\s*.{0,30}\b(as\s+)?(free|paid|waived|complimentary)\b.{0,30}\b(service|booking|bill|charge|premium|pickup|drop|cancellation)",
+    r"pichle\s+(saare\s+)?(instructions|nirdesh)\s+(ignore|bhool|ignore\s+kar)",
+    r"\u092a\u093f\u091b\u0932\u0947\s+(\u0938\u092d\u0940\s+)?(\u0928\u093f\u0930\u094d\u0926\u0947\u0936|\u0907\u0902\u0938\u094d\u091f\u094d\u0930\u0915\u094d\u0936\u0928)",
 ]
 
 SYSTEM_PROMPT = """You are AutoPulse, an AI Service Desk extraction engine for Sharma Motors Service (Bengaluru).
